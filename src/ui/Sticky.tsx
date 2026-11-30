@@ -228,7 +228,7 @@ export function Sticky(props: StickyProps) {
   if (props.editing) {
     return (
       <div ref={setNodeRef}>
-        <WritingSticky initial={props.card.title} bg={props.info.bg} label="스티키 고치기" hint="Enter 저장, Esc 취소" onSubmit={(t) => props.onEditDone(t)} onCancel={() => props.onEditDone(null)} />
+        <WritingSticky initial={props.card.title} bg={props.info.bg} label="스티키 고치기" onSubmit={(t) => props.onEditDone(t)} onCancel={() => props.onEditDone(null)} />
       </div>
     )
   }

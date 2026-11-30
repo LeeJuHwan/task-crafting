@@ -75,7 +75,7 @@ export async function writeRetroNote(app: App, root: string, store: BoardStore, 
   const prev = [...events].reverse().find((e) => e.type === 'reflected' && e.week === r.start - 7 * DAY)
   const limit = config.rules.wipLimit
   const lines = [
-    '<!-- flow:start 흐름이 쓰는 부분이에요. 아래쪽에 자유롭게 덧붙이세요 -->',
+    '<!-- flow:start TaskCrafting이 쓰는 부분이에요. 아래쪽에 자유롭게 덧붙이세요 -->',
     `# ${md(r.start)} – ${md(r.end - 1)} 회고`,
     '',
     prev && prev.type === 'reflected' && prev.text ? `> 지난주에 정한 것: ${prev.text}\n` : null,

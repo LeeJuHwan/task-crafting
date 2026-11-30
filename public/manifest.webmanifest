@@ -1,6 +1,6 @@
 {
-  "name": "흐름",
-  "short_name": "흐름",
+  "name": "TaskCrafting",
+  "short_name": "TaskCrafting",
   "description": "내 업무를 보이게 하는 개인 스티키 보드",
   "lang": "ko",
   "start_url": "/",

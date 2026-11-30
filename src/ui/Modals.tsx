@@ -182,7 +182,6 @@ export function CaptureModal({
             }
           }}
         />
-        <span className="cap-tip">한 줄에 하나씩 적어요. 여러 줄을 붙여 넣으면 줄마다 스티키가 돼요.</span>
       </div>
 
       <AnimatePresence initial={false}>

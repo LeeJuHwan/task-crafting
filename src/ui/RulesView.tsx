@@ -98,7 +98,6 @@ export function RulesView() {
                   const v = e.target.value.replace(/[^0-9]/g, '')
                   upd(i, { limit: v ? Math.max(1, Number(v)) : undefined })
                 }}
-                placeholder="없음"
                 aria-label={`${s.name} 칸 한도, 비우면 제한 없음`}
                 title="이 칸의 한도. 비우면 제한 없음"
               />

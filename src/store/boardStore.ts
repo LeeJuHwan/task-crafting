@@ -64,7 +64,7 @@ export class BoardStore {
   /** 백업을 불러와 보드 전체를 바꾼다. 형식이 맞지 않으면 오류를 던진다. */
   async importData(raw: unknown) {
     const d = raw as { app?: string; config?: Config; events?: WorkEvent[] }
-    if (!d || d.app !== 'flow' || !Array.isArray(d.events) || !d.config || !Array.isArray(d.config.statuses)) throw new Error('흐름 백업 파일이 아니에요')
+    if (!d || d.app !== 'flow' || !Array.isArray(d.events) || !d.config || !Array.isArray(d.config.statuses)) throw new Error('TaskCrafting 백업 파일이 아니에요')
     const events = [...d.events].sort((a, b) => a.at - b.at)
     await this.repo.replaceAll(events, { ...DEFAULT_CONFIG, ...d.config })
     await this.init()

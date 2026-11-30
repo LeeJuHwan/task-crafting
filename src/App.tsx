@@ -69,8 +69,17 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
       go('board')
       setCapture(true)
     }
+    // 'navigate' 이벤트로 보드·회고·지표·내 규칙 화면을 연다
+    const onNav = (e: Event) => {
+      const v = (e as CustomEvent<View>).detail
+      if (VIEWS.includes(v)) go(v)
+    }
     host.events.addEventListener('capture', on)
-    return () => host.events.removeEventListener('capture', on)
+    host.events.addEventListener('navigate', onNav)
+    return () => {
+      host.events.removeEventListener('capture', on)
+      host.events.removeEventListener('navigate', onNav)
+    }
   }, [host, go])
 
   const toast = useCallback((m: string, action?: { label: string; run: () => void }) => {
@@ -193,14 +202,14 @@ const WD = '일월화수목금토'
 
 /** 위쪽 막대. 보드, 회고, 지표 전환은 Aceternity "Animated Tabs"처럼 바탕이 고른 탭으로 미끄러진다 */
 function TopBar({ view, onWrite }: { view: View; onWrite: () => void }) {
-  const { store } = useApp()
+  const { store, host } = useApp()
   const { config } = useBoard(store)
   const d = new Date()
   return (
     <header className="topbar">
-      <a className="brand" href="#board" aria-label="흐름, 보드로 가기">
+      <a className="brand" href="#board" aria-label="TaskCrafting, 보드로 가기">
         <span className="mark" aria-hidden="true" />
-        <span className="brand-t">흐름</span>
+        <span className="brand-t">TaskCrafting</span>
       </a>
       <nav className="tabs" aria-label="화면">
         {TABS.map((t) => (
@@ -217,7 +226,7 @@ function TopBar({ view, onWrite }: { view: View; onWrite: () => void }) {
       <button type="button" className="write-plain" onClick={onWrite}>
         작성하기 <kbd>N</kbd>
       </button>
-      <ProfileMenu current={view} limit={config.rules.wipLimit} expanded={false} />
+      {host.kind === 'web' && <ProfileMenu current={view} limit={config.rules.wipLimit} expanded={false} />}
     </header>
   )
 }
@@ -233,7 +242,7 @@ function ProfileMenu({ current, limit, expanded }: { current: View; limit: numbe
       await store.importData(JSON.parse(await f.text()))
       toast('백업을 불러왔어요')
     } catch (err) {
-      toast(err instanceof Error && err.message.includes('백업') ? err.message : '파일을 읽지 못했어요. 흐름에서 내보낸 JSON 파일인지 확인해 주세요')
+      toast(err instanceof Error && err.message.includes('백업') ? err.message : '파일을 읽지 못했어요. TaskCrafting에서 내보낸 JSON 파일인지 확인해 주세요')
     }
   }
   const [open, setOpen] = useState(false)

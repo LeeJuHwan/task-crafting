@@ -242,7 +242,7 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
 
       {events.length === 0 && !guideHidden && (
         <section className="guide" aria-labelledby="guide-t">
-          <h2 id="guide-t">처음 쓰는 흐름 보드</h2>
+          <h2 id="guide-t">처음 시작하기</h2>
           <ol>
             <li>
               <b>꺼내기.</b> 머릿속에 있는 일을 전부 적어요. 작성하기에 여러 줄을 붙여 넣으면 줄마다 스티키가 돼요.
@@ -531,13 +531,6 @@ function Cell(props: {
   const inside = shown.filter((id) => !props.overIds.has(id))
   const outside = shown.filter((id) => props.overIds.has(id))
   const writingHere = props.draft?.statusId === s.id && props.draft.laneId === props.laneId
-  const empty: Record<string, string> = {
-    queue: '더블클릭하거나 아래를 눌러 할 일을 붙이세요.',
-    active: `${props.queueName}에서 하나를 끌어오세요.`,
-    waiting: '리뷰, 승인, 답변을 기다리는 일을 여기로 옮기세요.',
-    done: '이번 주에 끝낸 일이 여기 쌓여요.',
-    parked: '아직 하기로 정하지 않은 일을 여기에 두세요.',
-  }
   return (
     <section
       ref={setNodeRef}
@@ -594,16 +587,13 @@ function Cell(props: {
               colorName={props.colors.find((c) => c.id === props.draft!.colorId)?.name}
               onCycle={props.colors.length ? props.onDraftCycle : undefined}
               label={`${s.name}에 붙일 스티키`}
-              hint={props.colors.length ? 'Enter 붙이기, Tab 색 바꾸기' : 'Enter 붙이기'}
               onSubmit={(t) => props.onDraftDone(t)}
               onCancel={() => props.onDraftDone(null)}
             />
           )}
           {!writingHere &&
             Array.from({ length: props.slots ?? 0 }).map((_, i) => (
-              <div key={'slot' + i} className="slot" aria-hidden="true">
-                빈 자리
-              </div>
+              <div key={'slot' + i} className="slot" aria-hidden="true" />
             ))}
         </div>
         {outside.length > 0 && (
@@ -650,7 +640,6 @@ function Cell(props: {
           </>
         )}
       </SortableContext>
-      {ids.length === 0 && !writingHere && !props.slots && !props.hasLanes && <p className="empty">{empty[s.meaning]}</p>}
       {canWrite && !writingHere && (
         <button type="button" className="add" onClick={() => props.onStartDraft(s.id, props.laneId)}>
           + 붙이기
