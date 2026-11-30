@@ -37,20 +37,11 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
   const { config, state, events } = useBoard(store)
   const { move, writeInto } = useActions()
   const [dragId, setDragId] = useState<string | null>(null)
-  const [drawer, setDrawer] = useState(() => {
-    try {
-      return localStorage.getItem('flow:backlog') === 'open'
-    } catch {
-      return false
-    }
-  })
+  const { prefs } = useApp().host
+  const [drawer, setDrawer] = useState(() => prefs.get('flow:backlog') === 'open')
   const toggleBacklog = () =>
     setDrawer((v) => {
-      try {
-        localStorage.setItem('flow:backlog', v ? 'closed' : 'open')
-      } catch {
-        /* 저장 못 해도 이번에는 바뀐다 */
-      }
+      prefs.set('flow:backlog', v ? 'closed' : 'open')
       return !v
     })
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -59,36 +50,16 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
   const picked = selected
   const [focus, setFocus] = useState<ThiefKey | null>(null)
   const [backlogList, setBacklogList] = useState(false)
-  const [doneOpen, setDoneOpen] = useState(() => {
-    try {
-      return localStorage.getItem('flow:done') === 'open'
-    } catch {
-      return false
-    }
-  })
+  const [doneOpen, setDoneOpen] = useState(() => prefs.get('flow:done') === 'open')
   const toggleDone = () =>
     setDoneOpen((v) => {
-      try {
-        localStorage.setItem('flow:done', v ? 'closed' : 'open')
-      } catch {
-        /* 저장 못 해도 이번에는 바뀐다 */
-      }
+      prefs.set('flow:done', v ? 'closed' : 'open')
       return !v
     })
-  const [guideHidden, setGuideHidden] = useState(() => {
-    try {
-      return localStorage.getItem('flow:guide') === 'hidden'
-    } catch {
-      return false
-    }
-  })
+  const [guideHidden, setGuideHidden] = useState(() => prefs.get('flow:guide') === 'hidden')
   const hideGuide = () => {
     setGuideHidden(true)
-    try {
-      localStorage.setItem('flow:guide', 'hidden')
-    } catch {
-      /* 저장 못 해도 이번에는 닫힌다 */
-    }
+    prefs.set('flow:guide', 'hidden')
   }
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -163,7 +134,7 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
     if (overId.startsWith('cell:')) {
       const [, to, lane] = overId.split(':')
       const laneId = lanes.length ? (lane === '*' ? undefined : lane || null) : undefined
-      move(id, to, meaningOf(config, to) === 'done' ? undefined : state.columns[to]?.length, laneId)
+      void move(id, to, meaningOf(config, to) === 'done' ? undefined : state.columns[to]?.length, laneId)
       return
     }
     const target = state.cards[overId]
@@ -175,7 +146,7 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
     if (card.statusId === to && meaningOf(config, to) === 'done' && laneId === card.laneId) return
     let index = col.indexOf(overId)
     if (card.statusId === to && col.indexOf(id) < index) index += 1
-    move(id, to, index, laneId)
+    void move(id, to, index, laneId)
   }
 
   // 보드의 세로 칸. 칸마다 트레이를 깔고, 그 위에 제목과 레인별 칸을 올린다
@@ -210,7 +181,7 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
     selected,
     picked,
     now,
-    dimOf: (id: string) => (showRelated ? !related!.has(id) : !!focused && !focused.ids.has(id)),
+    dimOf: (id: string) => (showRelated ? !related.has(id) : !!focused && !focused.ids.has(id)),
     infoOf,
     colors: config.colors,
     allMarks: config.marks,
@@ -224,18 +195,18 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
       openCard(id)
     },
     onMove: (id: string, to: string) => {
-      move(id, to)
+      void move(id, to)
     },
     onColor: (id: string, colorId: string | null) => store.dispatch({ type: 'edited', id, patch: { colorId } }),
     onShowBacklog: () => setBacklogList(true),
     onInterrupt: (id: string) => {
-      store.dispatch({ type: 'interrupted', id })
+      void store.dispatch({ type: 'interrupted', id })
       toast('다른 업무로 홀딩된 횟수를 하나 올렸어요')
     },
     onToggleMark: (id: string, markId: string) => {
       const c = state.cards[id]
       if (!c) return
-      store.dispatch({ type: 'edited', id, patch: { marks: c.marks.includes(markId) ? c.marks.filter((m) => m !== markId) : [...c.marks, markId] } })
+      void store.dispatch({ type: 'edited', id, patch: { marks: c.marks.includes(markId) ? c.marks.filter((m) => m !== markId) : [...c.marks, markId] } })
     },
     onDraftCycle: () => {
       if (!draft) return
@@ -259,7 +230,7 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
     },
     onEditDone: (id: string, title: string | null) => {
       setEditing(null)
-      if (title && title !== state.cards[id]?.title) store.dispatch({ type: 'edited', id, patch: { title } })
+      if (title && title !== state.cards[id]?.title) void store.dispatch({ type: 'edited', id, patch: { title } })
     },
   }
 
@@ -482,7 +453,7 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
                         {fmtDate(c.enteredAt)}부터, {daysSince(c.enteredAt, now)}일
                       </span>
                       {queue && (
-                        <button type="button" className="btn sm" onClick={() => move(id, queue.id)}>
+                        <button type="button" className="btn sm" onClick={() => void move(id, queue.id)}>
                           {queueName}로
                         </button>
                       )}

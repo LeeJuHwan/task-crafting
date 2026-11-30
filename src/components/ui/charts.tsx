@@ -45,7 +45,7 @@ export function TrendArea({ values, labels, fmt, name }: { values: (number | nul
       {hover != null && (
         <div className="tr-tip" style={{ left: `${(x(hover) / W) * 100}%`, top: `${(((pts[hover]?.[1] ?? H - P.b) - 8) / H) * 100}%` }}>
           <span>{labels[hover]} 주</span>
-          <b>{values[hover] == null ? '기록 없음' : fmt(values[hover] as number)}</b>
+          <b>{values[hover] == null ? '기록 없음' : fmt(values[hover])}</b>
         </div>
       )}
     </div>

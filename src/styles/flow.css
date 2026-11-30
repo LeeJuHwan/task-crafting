@@ -183,7 +183,7 @@
 .flow .prio { display: inline-flex; align-items: center; gap: var(--sp-2); margin-inline-start: var(--sp-2); font-size: var(--fs-s); color: var(--f-ink2); max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flow .prio .k { font-size: 11px; font-weight: 800; color: var(--f-ink3); padding: 2px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--f-line2); }
 .flow .focus-note { margin: var(--sp-3) var(--sp-6) 0; font-size: var(--fs-s); color: var(--f-ink2); display: flex; align-items: center; gap: var(--sp-3); }
-.flow .focus-note button { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.flow .focus-note button { font-weight: 700; border-bottom: 1px solid currentColor; }
 
 .flow .guide { margin: var(--sp-5) var(--sp-6) 0; padding: var(--sp-6); border-radius: var(--r-l); background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--f-warn) 9%, transparent), transparent 55%), var(--f-card); box-shadow: inset 0 0 0 1px var(--f-line); display: flex; flex-direction: column; gap: var(--sp-4); max-width: 760px; }
 .flow .guide h2 { font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.03em; }
@@ -196,8 +196,7 @@
 /* 보드 격자: 세로 칸마다 트레이가 깔리고 그 위에 칸 제목, 레인 띠, 칸이 놓인다 */
 .flow .surface {
   display: grid;
-  column-gap: var(--sp-3);
-  row-gap: 0;
+  gap: 0 var(--sp-3);
   align-items: start;
   padding: var(--sp-5) var(--sp-6) var(--sp-8);
   overflow-x: auto;
@@ -218,7 +217,7 @@
 .flow .colhead .row { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; }
 .flow .colhead .name { font-size: var(--fs-l); font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
 .flow .colhead .n { font-size: var(--fs-s); font-weight: 700; color: var(--f-ink3); font-variant-numeric: tabular-nums; }
-.flow .colhead .n.link { text-decoration: underline; text-decoration-color: var(--f-line2); text-underline-offset: 3px; }
+.flow .colhead .n.link { border-bottom: 1px solid var(--f-line2); }
 .flow .colhead .n.link:hover { color: var(--f-ink); }
 .flow .colhead .hint { margin-inline-start: auto; font-size: var(--fs-xs); color: var(--f-ink3); white-space: nowrap; }
 .flow .colhead.full .n, .flow .colhead.full .hint { color: var(--f-warn); font-weight: 700; }
@@ -407,8 +406,8 @@
 .flow .sugg button { padding: 5px 12px; border-radius: 999px; font-size: var(--fs-s); font-weight: 600; color: var(--f-ink2); box-shadow: inset 0 0 0 1px var(--f-line2); }
 .flow .sugg button:hover { color: var(--f-ink); }
 .flow .sugg button[aria-pressed='true'] { background: var(--f-ink); color: var(--f-on-ink); box-shadow: none; }
-.flow .keys { display: grid; grid-template-columns: auto 1fr; gap: 10px var(--sp-4); align-items: center; }
-.flow .keys > div { display: contents; }
+.flow .keys { display: flex; flex-direction: column; gap: 10px; }
+.flow .keys > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--sp-4); align-items: center; }
 .flow .keys dt { display: flex; gap: 4px; }
 .flow .keys dd { color: var(--f-ink2); font-size: var(--fs-s); }
 
@@ -442,7 +441,7 @@
 .flow .weeknav button:disabled { opacity: 0.3; }
 .flow .weeknav .range { display: inline-flex; align-items: baseline; gap: var(--sp-2); padding: 0 10px; font-size: var(--fs-m); font-weight: 800; font-variant-numeric: tabular-nums; }
 .flow .weeknav .range em { font-style: normal; font-size: var(--fs-xs); font-weight: 600; color: var(--f-ink3); }
-.flow .link-btn { font-size: var(--fs-s); font-weight: 600; color: var(--f-ink3); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--f-line2); }
+.flow .link-btn { font-size: var(--fs-s); font-weight: 600; color: var(--f-ink3); border-bottom: 1px solid var(--f-line2); }
 .flow .link-btn:hover { color: var(--f-ink); }
 .flow .sample-tag { display: inline-flex; align-items: center; gap: 10px; padding: 4px 4px 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--f-warn) 14%, transparent); color: var(--f-warn); font-size: var(--fs-xs); font-weight: 700; }
 .flow .sample-tag button { padding: 4px 10px; border-radius: 999px; background: var(--f-warn); color: #111; font-weight: 800; }
@@ -475,7 +474,7 @@
 .flow .hcard { padding: var(--sp-5) var(--sp-6) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-5); }
 .flow .hcard h2 { font-size: var(--fs-l); }
 .flow .hcard header p { max-width: 56ch; }
-.flow .hbody { display: grid; grid-template-columns: auto minmax(0, 420px); justify-content: start; align-items: center; column-gap: 36px; row-gap: var(--sp-4); }
+.flow .hbody { display: grid; grid-template-columns: auto minmax(0, 420px); justify-content: start; align-items: center; gap: var(--sp-4) 36px; }
 .flow .hnote { margin-top: var(--sp-1); font-size: var(--fs-s); color: var(--f-ink2); line-height: 1.55; }
 .flow .donut { position: relative; flex: none; }
 .flow .donut svg { display: block; width: 100%; height: 100%; }
@@ -515,7 +514,7 @@
 .flow .thief-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: var(--sp-4); }
 .flow .tcard { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-5); }
 .flow .rows { display: flex; flex-direction: column; }
-.flow .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); row-gap: 2px; align-items: center; padding: 10px 0; border-top: 1px solid var(--f-line); }
+.flow .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--sp-3); align-items: center; padding: 10px 0; border-top: 1px solid var(--f-line); }
 .flow .rows li:first-child { border-top: 0; }
 .flow .rows .t { grid-column: 1; font-size: var(--fs-s); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flow .rows .d { grid-column: 1; font-size: var(--fs-xs); color: var(--f-ink3); }
@@ -631,7 +630,7 @@
 .flow .stepper button:hover { background: var(--f-raise); color: var(--f-ink); }
 .flow .stepper b { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
 .flow .save-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; position: sticky; bottom: 14px; z-index: 5; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--f-card) 90%, transparent); backdrop-filter: blur(10px); box-shadow: 0 0 0 1px var(--f-line2), 0 16px 36px -12px rgba(0, 0, 0, 0.8); }
-.flow .save-bar:has(.btn.pri:disabled) { position: static; background: none; box-shadow: none; backdrop-filter: none; padding-inline: 0; }
+.flow .save-bar.idle { position: static; background: none; box-shadow: none; backdrop-filter: none; padding-inline: 0; }
 .flow .save-bar .err { margin-inline-end: auto; font-size: var(--fs-s); color: var(--f-bad); }
 
 /* ── 반응형 ───────────────────────────────────────────── */
@@ -667,9 +666,6 @@
   .flow .cell .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
   .flow .rule-line { grid-template-columns: 1fr; gap: var(--sp-2); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .flow *, .flow *::before, .flow *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-}
 
 /* ── 손맛: Aceternity 컴포넌트 ───────────────────────── */
 /* 3D Card: 마우스 쪽으로 종이가 살짝 기울고, 빛이 따라온다 */
@@ -689,7 +685,7 @@
 /* Sparkles: 끝낸 자리에서 조각이 한 번 터진다 */
 .flow .sparkles { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
 .flow .spk { position: absolute; width: 9px; height: 7px; margin: -3px 0 0 -4px; border-radius: 1px 1px 1px 3px; }
-.flow .spk.star { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: currentColor; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.flow .spk.star { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: currentColor; }
 
 /* Stateful Button */
 .flow .stateful { position: relative; min-width: 76px; }
@@ -754,3 +750,6 @@
 .flow-settings .flow { min-height: 0; background: transparent; }
 .flow-settings .flow .page { padding: 0; }
 .flow-settings .flow .pg-head { display: none; }
+
+/* 스티키·패널·회고 입력칸은 글 길이만큼 자란다 */
+.flow .st-input, .flow .ps-title, .flow .adjust-note textarea, .flow .cap-in { field-sizing: content; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { canCount, colorOf } from '../domain/marks'
 import { DAY, daysSince, fmtDate, weekStart } from '../domain/time'
 import { PAPER, type Card, type Config, type WorkEvent } from '../domain/types'
@@ -552,12 +552,6 @@ function Adjust({ week, initial, disabled }: { week: number; initial: string; di
   const [saved, setSaved] = useState(initial)
   const ref = useRef<HTMLTextAreaElement>(null)
   const dirty = text.trim() !== saved.trim()
-  useEffect(() => {
-    const t = ref.current
-    if (!t) return
-    t.style.height = 'auto'
-    t.style.height = t.scrollHeight + 'px'
-  }, [text])
   const save = async () => {
     if (disabled || !dirty) return
     await store.dispatch({ type: 'reflected', week, text: text.trim() })
@@ -594,7 +588,7 @@ function Adjust({ week, initial, disabled }: { week: number; initial: string; di
           ) : dirty ? (
             <>
               <span>⌘ Enter</span>
-              <button type="button" onClick={save}>
+              <button type="button" onClick={() => void save()}>
                 붙여 두기
               </button>
             </>

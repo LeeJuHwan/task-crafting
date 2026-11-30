@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { motion } from 'motion/react'
 import { idsByMeaning } from './domain/metrics'
 import { BoardStore, useBoard } from './store/boardStore'
@@ -30,7 +30,7 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
   const toastTimer = useRef<number | undefined>(undefined)
 
   useEffect(() => {
-    store.init()
+    void store.init()
     if (!host.useHash) return
     const onHash = () => {
       setView(viewFromHash())
@@ -53,7 +53,7 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
   )
 
   // Obsidian에서는 #rules 같은 링크가 주소창을 바꾸지 않게 가로채서 화면 안에서 옮긴다
-  const onLinkClick = (e: React.MouseEvent) => {
+  const onLinkClick = (e: ReactMouseEvent<HTMLDivElement>) => {
     if (host.useHash) return
     const a = (e.target as HTMLElement).closest('a[href^="#"]')
     const v = a?.getAttribute('href')?.slice(1) as View | undefined
@@ -75,14 +75,14 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
 
   const toast = useCallback((m: string, action?: { label: string; run: () => void }) => {
     setToastMsg({ text: m, action })
-    clearTimeout(toastTimer.current)
+    window.clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setToastMsg(null), action ? 6000 : 2400)
   }, [])
 
   const openCard = useCallback((id: string | null) => {
     setSelected((prev) => {
       // 패널을 닫으면 그 카드로 포커스를 돌려준다
-      if (id == null && prev) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-card="${prev}"]`)?.focus())
+      if (id == null && prev) window.requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-card="${prev}"]`)?.focus())
       return id
     })
   }, [])
@@ -97,7 +97,7 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
       openCard,
       shakeActive: () => {
         setShaking(true)
-        setTimeout(() => setShaking(false), 400)
+        window.setTimeout(() => setShaking(false), 400)
       },
     }),
     [store, host, toast, openCard],
@@ -225,6 +225,17 @@ function TopBar({ view, onWrite }: { view: View; onWrite: () => void }) {
 function ProfileMenu({ current, limit, expanded }: { current: View; limit: number; expanded: boolean }) {
   const { toast, confirm, store } = useApp()
   const fileRef = useRef<HTMLInputElement>(null)
+  const dlRef = useRef<HTMLAnchorElement>(null)
+  const importFile = async (f: File) => {
+    const ok = await confirm({ title: '백업을 불러올까요?', body: `지금 보드의 기록이 ‘${f.name}’의 내용으로 바뀌어요. 지금 상태가 필요하면 먼저 백업을 내보내세요.`, ok: '불러오기', danger: true })
+    if (!ok) return
+    try {
+      await store.importData(JSON.parse(await f.text()))
+      toast('백업을 불러왔어요')
+    } catch (err) {
+      toast(err instanceof Error && err.message.includes('백업') ? err.message : '파일을 읽지 못했어요. 흐름에서 내보낸 JSON 파일인지 확인해 주세요')
+    }
+  }
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
   const btn = useRef<HTMLButtonElement>(null)
@@ -260,7 +271,8 @@ function ProfileMenu({ current, limit, expanded }: { current: View; limit: numbe
               e.preventDefault()
               setOpen(false)
               const blob = new Blob([JSON.stringify(store.exportData(), null, 2)], { type: 'application/json' })
-              const a = document.createElement('a')
+              const a = dlRef.current
+              if (!a) return
               const d = new Date()
               a.href = URL.createObjectURL(blob)
               a.download = `flow-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`
@@ -300,21 +312,14 @@ function ProfileMenu({ current, limit, expanded }: { current: View; limit: numbe
             type="file"
             accept="application/json,.json"
             hidden
-            onChange={async (e) => {
+            onChange={(e) => {
               const f = e.target.files?.[0]
               e.target.value = ''
               setOpen(false)
-              if (!f) return
-              const ok = await confirm({ title: '백업을 불러올까요?', body: `지금 보드의 기록이 ‘${f.name}’의 내용으로 바뀌어요. 지금 상태가 필요하면 먼저 백업을 내보내세요.`, ok: '불러오기', danger: true })
-              if (!ok) return
-              try {
-                await store.importData(JSON.parse(await f.text()))
-                toast('백업을 불러왔어요')
-              } catch (err) {
-                toast(err instanceof Error && err.message.includes('백업') ? err.message : '파일을 읽지 못했어요. 흐름에서 내보낸 JSON 파일인지 확인해 주세요')
-              }
+              if (f) void importFile(f)
             }}
           />
+          <a ref={dlRef} hidden aria-hidden="true" />
         </div>
       )}
       <button ref={btn} className="me-btn" type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -344,7 +349,7 @@ function CaptureHost({ defaultMarks, onClose }: { defaultMarks: string[]; onClos
       onClose={onClose}
       onSubmit={(titles, colorId, marks, startNow, priorityId) => {
         onClose()
-        create(titles, colorId, marks, startNow, priorityId)
+        void create(titles, colorId, marks, startNow, priorityId)
       }}
     />
   )

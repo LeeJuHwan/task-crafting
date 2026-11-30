@@ -48,7 +48,7 @@ export class BoardStore {
   }
 
   async dispatch(e: NewEvent) {
-    const full = { ...e, at: Date.now() } as WorkEvent
+    const full = { ...e, at: Date.now() }
     const stored = await this.repo.appendEvent(full)
     const state = structuredClone(this.snap.state)
     apply(state, stored)

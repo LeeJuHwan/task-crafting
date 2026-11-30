@@ -1,16 +1,16 @@
 {
   "name": "task-crafting",
   "private": true,
-  "version": "0.2.4",
+  "version": "0.2.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "build": "tsc -p tsconfig.obsidian.json --noEmit && node obsidian/build.mjs",
+    "lint": "eslint . && eslint -c eslint.obsidian.config.mjs src obsidian",
     "preview": "vite preview",
     "app": "vite build && vite preview --port 4173",
-    "obsidian": "tsc -p tsconfig.obsidian.json --noEmit && node obsidian/build.mjs",
-    "obsidian:install": "tsc -p tsconfig.obsidian.json --noEmit && node obsidian/build.mjs \"$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/MAC-Vault\""
+    "obsidian:install": "npm run build && node obsidian/build.mjs \"$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/MAC-Vault\"",
+    "build:web": "tsc -b && vite build"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -33,6 +33,7 @@
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
     "eslint": "^9.25.0",
+    "eslint-plugin-obsidianmd": "^0.4.2",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.19",
     "globals": "^16.0.0",

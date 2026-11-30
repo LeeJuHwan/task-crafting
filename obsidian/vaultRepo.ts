@@ -102,7 +102,7 @@ export class VaultRepo implements Repo {
   async appendEvent(e: WorkEvent): Promise<StoredEvent> {
     const d = await this.load()
     const seq = (d.events[d.events.length - 1]?.seq ?? 0) + 1
-    const stored = { ...e, seq } as StoredEvent
+    const stored = { ...e, seq }
     d.events.push(stored)
     this.schedule()
     return stored
@@ -115,7 +115,7 @@ export class VaultRepo implements Repo {
   async replaceAll(events: WorkEvent[], config: Config) {
     const d = await this.load()
     d.config = config
-    d.events = events.map((e, i) => ({ ...e, seq: i + 1 }) as StoredEvent)
+    d.events = events.map((e, i) => ({ ...e, seq: i + 1 }))
     await this.flush()
   }
 }

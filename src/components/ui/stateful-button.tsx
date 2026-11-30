@@ -10,13 +10,15 @@ export function StatefulButton({ onClick, children, className, disabled, doneLab
       className={`stateful ${className ?? ''}`}
       disabled={disabled || st === 'busy'}
       data-state={st}
-      onClick={async () => {
+      onClick={() => {
         setSt('busy')
         const t = Date.now()
-        await onClick()
-        await new Promise((r) => setTimeout(r, Math.max(0, 380 - (Date.now() - t))))
-        setSt('done')
-        setTimeout(() => setSt('idle'), 1300)
+        void Promise.resolve(onClick())
+          .then(() => new Promise((r) => window.setTimeout(r, Math.max(0, 380 - (Date.now() - t)))))
+          .then(() => {
+            setSt('done')
+            window.setTimeout(() => setSt('idle'), 1300)
+          })
       }}
     >
       <AnimatePresence mode="wait" initial={false}>

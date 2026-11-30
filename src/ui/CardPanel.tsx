@@ -51,17 +51,16 @@ export function CardPanel({ id }: { id: string }) {
   const titleRef = useRef<HTMLTextAreaElement>(null)
   useEffect(() => headRef.current?.focus(), [id])
 
+  // 카드 내용이 바뀌면 고치던 칸을 새 내용으로 맞춘다
+  const cTitle = c?.title ?? ''
+  const cWaiting = c?.waitingOn ?? ''
+  const cBlocking = c?.blocking ?? ''
+  const cNote = c?.note ?? ''
+  const cRef = c?.ref ?? ''
   useEffect(() => {
-    if (c) setDraft({ title: c.title, waitingOn: c.waitingOn, blocking: c.blocking, note: c.note, ref: c.ref })
+    setDraft({ title: cTitle, waitingOn: cWaiting, blocking: cBlocking, note: cNote, ref: cRef })
     setConfirmDel(false)
-  }, [id, c?.title, c?.waitingOn, c?.blocking, c?.note, c?.ref]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    const t = titleRef.current
-    if (!t) return
-    t.style.height = 'auto'
-    t.style.height = t.scrollHeight + 'px'
-  }, [draft.title, id])
+  }, [id, cTitle, cWaiting, cBlocking, cNote, cRef])
 
   if (!c) return null
   const meaning = meaningOf(config, c.statusId)
@@ -75,7 +74,7 @@ export function CardPanel({ id }: { id: string }) {
   const age = daysSince(c.enteredAt, Date.now())
   const bg = colorOf(c, config)
   const waitSugg = [...new Set(Object.values(state.cards).map((x) => x.waitingOn.trim()).filter(Boolean))].slice(0, 6)
-  const edit = (patch: EditablePatch) => store.dispatch({ type: 'edited', id, patch })
+  const edit = (patch: EditablePatch) => void store.dispatch({ type: 'edited', id, patch })
 
   const commit = (k: keyof typeof draft) => {
     const v = draft[k].trim()
@@ -141,17 +140,17 @@ export function CardPanel({ id }: { id: string }) {
 
           <section className="pf">
             <h3 className="pf-t">옮기기</h3>
-            <PillSelect label="옮기기" value={c.statusId} options={config.statuses.map((s) => ({ id: s.id, label: s.name }))} onChange={(sid) => sid !== c.statusId && move(id, sid)} />
+            <PillSelect label="옮기기" value={c.statusId} options={config.statuses.map((s) => ({ id: s.id, label: s.name }))} onChange={(sid) => { if (sid !== c.statusId) void move(id, sid) }} />
             {queueIdx >= 0 && (
               <div className="order">
                 <span>{meaning === 'active' ? <>끝낼 순서 위에서 <b>{queueIdx + 1}번째</b></> : <>시작 순서 <b>{queueIdx + 1}번</b></>}</span>
-                <button type="button" disabled={queueIdx === 0} onClick={() => move(id, c.statusId, 0)}>
+                <button type="button" disabled={queueIdx === 0} onClick={() => void move(id, c.statusId, 0)}>
                   맨 위로
                 </button>
-                <button type="button" disabled={queueIdx === 0} onClick={() => move(id, c.statusId, Math.max(0, queueIdx - 1))} aria-label="한 칸 위로">
+                <button type="button" disabled={queueIdx === 0} onClick={() => void move(id, c.statusId, Math.max(0, queueIdx - 1))} aria-label="한 칸 위로">
                   ↑
                 </button>
-                <button type="button" onClick={() => move(id, c.statusId, queueIdx + 1)} aria-label="한 칸 아래로">
+                <button type="button" onClick={() => void move(id, c.statusId, queueIdx + 1)} aria-label="한 칸 아래로">
                   ↓
                 </button>
               </div>
@@ -252,7 +251,7 @@ export function CardPanel({ id }: { id: string }) {
                   ))}
                 </AnimatePresence>
               </span>
-              <button type="button" className="hold-btn" onClick={() => store.dispatch({ type: 'interrupted', id })}>
+              <button type="button" className="hold-btn" onClick={() => void store.dispatch({ type: 'interrupted', id })}>
                 홀딩 +1
               </button>
             </div>
@@ -264,7 +263,7 @@ export function CardPanel({ id }: { id: string }) {
                 메모
               </label>
               {host.openCardNote && (
-                <button type="button" className="note-link" onClick={() => host.openCardNote!(c, store)}>
+                <button type="button" className="note-link" onClick={() => void host.openCardNote?.(c, store)}>
                   {c.notePath ? `노트 열기 · ${c.notePath.split('/').pop()?.replace(/\.md$/, '')}` : '노트 만들기'}
                 </button>
               )}
@@ -392,13 +391,14 @@ export function CardPanel({ id }: { id: string }) {
             className={`del ${confirmDel ? 'armed' : ''}`}
             type="button"
             onBlur={() => setConfirmDel(false)}
-            onClick={async () => {
+            onClick={() => {
               if (!confirmDel) return setConfirmDel(true)
               const snapshot = structuredClone(c)
               const index = state.columns[c.statusId].indexOf(id)
-              await store.dispatch({ type: 'deleted', id, snapshot, index })
-              openCard(null)
-              toast(`‘${snapshot.title}’을 지웠어요`, { label: '되돌리기', run: () => store.dispatch({ type: 'restored', id, snapshot, index }) })
+              void store.dispatch({ type: 'deleted', id, snapshot, index }).then(() => {
+                openCard(null)
+                toast(`‘${snapshot.title}’을 지웠어요`, { label: '되돌리기', run: () => void store.dispatch({ type: 'restored', id, snapshot, index }) })
+              })
             }}
           >
             <AnimatePresence mode="wait" initial={false}>

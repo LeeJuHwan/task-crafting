@@ -18,7 +18,7 @@ export function createIdbRepo(): Repo {
       return (await (await open()).getAll('events')) as StoredEvent[]
     },
     async appendEvent(e) {
-      const seq = (await (await open()).add('events', e as WorkEvent)) as number
+      const seq = (await (await open()).add('events', e)) as number
       return { ...e, seq }
     },
     async loadConfig() {

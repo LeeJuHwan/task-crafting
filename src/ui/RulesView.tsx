@@ -322,7 +322,7 @@ export function RulesView() {
         </div>
       </section>
 
-      <div className="save-bar">
+      <div className={`save-bar ${dirty ? '' : 'idle'}`}>
         {missing.length > 0 && <span className="err">의미가 {missing.map((m) => MEANINGS.find((x) => x.key === m)!.name).join(', ')}인 상태가 하나 이상 있어야 해요.</span>}
         {blank && <span className="err">이름이 빈 상태, 레인, 색, 표시, 우선순위 등급이 있어요.</span>}
         <button className="btn" type="button" disabled={!dirty} onClick={() => setDraft(config)}>

@@ -22,5 +22,7 @@ createRoot(document.getElementById('root')!).render(
 
 // 빌드한 앱에서만 오프라인 지원을 켠다. 개발 중에는 캐시가 방해가 된다
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {})
+  })
 }

@@ -2,7 +2,7 @@ import { normalizePath, TFile, type App } from 'obsidian'
 import { replay } from '../src/domain/reduce'
 import { canCount } from '../src/domain/marks'
 import { DAY, weekStart } from '../src/domain/time'
-import type { Card, StoredEvent } from '../src/domain/types'
+import type { Card } from '../src/domain/types'
 import { weekReport } from '../src/domain/weekly'
 import type { BoardStore } from '../src/store/boardStore'
 
@@ -66,7 +66,7 @@ const md = (t: number) => {
 /** 한 주 회고를 마크다운 노트로 쓴다. 같은 주 노트가 있으면 '흐름이 쓴 부분'만 바꾼다 */
 export async function writeRetroNote(app: App, root: string, store: BoardStore, week: number) {
   const { events, config } = store.get()
-  const state = replay(events as StoredEvent[], config)
+  const state = replay(events, config)
   const now = Date.now()
   const r = weekReport(events, state, config, weekStart(week), now)
   const counts = canCount(config, 'unplanned')

@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'motion/react'
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, type MotionStyle } from 'motion/react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { isNeglected } from '../domain/metrics'
 import { PrioBadge } from './Priority'
@@ -156,13 +156,6 @@ export function WritingSticky(props: {
     t.focus()
     t.setSelectionRange(t.value.length, t.value.length)
   }, [])
-  useEffect(() => {
-    const t = ref.current
-    if (t) {
-      t.style.height = 'auto'
-      t.style.height = t.scrollHeight + 'px'
-    }
-  }, [text])
   const finish = (save: boolean) => {
     if (done.current) return
     done.current = true
@@ -227,6 +220,11 @@ export function Sticky(props: StickyProps) {
   const tipX = useMotionValue(0)
   const tipRot = useSpring(useTransform(tipX, [-90, 90], [-7, 7]), { stiffness: 120, damping: 12 })
   const tipShift = useSpring(useTransform(tipX, [-90, 90], [-14, 14]), { stiffness: 120, damping: 12 })
+  // Aceternity 3D Card: 마우스 쪽으로 종이가 살짝 기울고 빛이 따라온다. 값은 CSS 변수로 스티키에 넘긴다
+  const rx = useMotionValue('0deg')
+  const ry = useMotionValue('0deg')
+  const gx = useMotionValue('50%')
+  const gy = useMotionValue('50%')
   if (props.editing) {
     return (
       <div ref={setNodeRef}>
@@ -235,11 +233,11 @@ export function Sticky(props: StickyProps) {
     )
   }
   const lines = stickyDetails(props.card, props.info)
-  const leave = (el: HTMLElement) => {
+  const leave = () => {
     if (timer.current) window.clearTimeout(timer.current)
     setTip(false)
-    el.style.setProperty('--rx', '0deg')
-    el.style.setProperty('--ry', '0deg')
+    rx.set('0deg')
+    ry.set('0deg')
   }
   return (
     <div className="sticky-wrap">
@@ -277,15 +275,15 @@ export function Sticky(props: StickyProps) {
           const b = el.getBoundingClientRect()
           const px = (e.clientX - b.left) / b.width - 0.5
           const py = (e.clientY - b.top) / b.height - 0.5
-          el.style.setProperty('--rx', `${(-py * 9).toFixed(2)}deg`)
-          el.style.setProperty('--ry', `${(px * 11).toFixed(2)}deg`)
-          el.style.setProperty('--gx', `${((px + 0.5) * 100).toFixed(0)}%`)
-          el.style.setProperty('--gy', `${((py + 0.5) * 100).toFixed(0)}%`)
+          rx.set(`${(-py * 9).toFixed(2)}deg`)
+          ry.set(`${(px * 11).toFixed(2)}deg`)
+          gx.set(`${((px + 0.5) * 100).toFixed(0)}%`)
+          gy.set(`${((py + 0.5) * 100).toFixed(0)}%`)
           tipX.set(e.clientX - (b.left + b.width / 2))
         }}
-        onMouseLeave={(e) => leave(e.currentTarget)}
+        onMouseLeave={leave}
         onPointerDown={(e) => {
-          leave(e.currentTarget)
+          leave()
           listeners?.onPointerDown?.(e)
         }}
         onClick={(e) => {
@@ -303,7 +301,9 @@ export function Sticky(props: StickyProps) {
           if (e.key === 'F2') props.onEdit()
         }}
       >
-        <StickyView {...props} />
+        <motion.div style={{ '--rx': rx, '--ry': ry, '--gx': gx, '--gy': gy } as MotionStyle}>
+          <StickyView {...props} />
+        </motion.div>
       </div>
     </div>
   )

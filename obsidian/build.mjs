@@ -1,4 +1,4 @@
-// 흐름 Obsidian 플러그인 빌드: main.js, styles.css, manifest.json을 dist-obsidian/에 만든다.
+// Task Crafting 플러그인 빌드: main.js, styles.css를 저장소 맨 위에 만들고 manifest.json을 맞춘다.
 // node obsidian/build.mjs [설치할 볼트 경로]
 import { build } from 'esbuild'
 import { cpSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -7,8 +7,8 @@ import { dirname, join, resolve } from 'node:path'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..')
-const out = join(root, 'dist-obsidian')
-mkdirSync(out, { recursive: true })
+// Obsidian 플러그인 저장소의 관례대로 main.js와 styles.css를 저장소 맨 위에 만든다
+const out = root
 
 // React 19의 react-dom에는 JSX로 그린 <script> 태그를 문서에 넣는 기능과 dangerouslySetInnerHTML이 있다.
 // 흐름은 둘 다 쓰지 않으므로, 빌드할 때 그 자리를 오류로 바꿔 스크립트를 만들거나 HTML을 넣는 코드를 남기지 않는다.
@@ -47,7 +47,7 @@ await build({
 })
 
 writeFileSync(join(out, 'styles.css'), readFileSync(join(root, 'src/styles/flow.css'), 'utf8'))
-cpSync(join(here, 'manifest.json'), join(out, 'manifest.json'))
+if (join(here, 'manifest.json') !== join(out, 'manifest.json')) cpSync(join(here, 'manifest.json'), join(out, 'manifest.json'))
 
 const vault = process.argv[2]
 if (vault) {

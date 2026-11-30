@@ -33,3 +33,7 @@ docs/mocks
 .agents
 .impeccable
 skills-lock.json
+
+# 플러그인 빌드 결과물 (릴리스에 올린다)
+/main.js
+/styles.css

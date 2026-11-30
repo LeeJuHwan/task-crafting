@@ -20,7 +20,7 @@ export function SparkleBurst() {
       const y = d.y - (box?.top ?? 0)
       const id = Date.now() + Math.random()
       setBursts((b) => [...b, { id, x, y }])
-      setTimeout(() => setBursts((b) => b.filter((z) => z.id !== id)), 1000)
+      window.setTimeout(() => setBursts((b) => b.filter((z) => z.id !== id)), 1000)
     }
     window.addEventListener('flow:sparkle', on)
     return () => window.removeEventListener('flow:sparkle', on)

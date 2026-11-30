@@ -37,6 +37,13 @@ export default class FlowPlugin extends Plugin {
       kind: 'obsidian',
       useHash: false,
       events: new EventTarget(),
+      prefs: {
+        get: (key) => {
+          const v: unknown = this.app.loadLocalStorage(key)
+          return typeof v === 'string' ? v : null
+        },
+        set: (key, value) => this.app.saveLocalStorage(key, value),
+      },
       openCardNote: (card, store) => openCardNote(this.app, this.settings.folder, card, store),
     }
 
@@ -75,7 +82,7 @@ export default class FlowPlugin extends Plugin {
     })
 
     this.registerView(VIEW, (leaf) => new FlowView(leaf, this))
-    this.addRibbonIcon('sticky-note', 'Open Task Crafting board', () => void this.openBoard())
+    this.addRibbonIcon('sticky-note', 'Open board', () => void this.openBoard())
     this.addCommand({ id: 'open-board', name: 'Open board', callback: () => void this.openBoard() })
     this.addCommand({
       id: 'capture',
@@ -109,8 +116,8 @@ export default class FlowPlugin extends Plugin {
     }
   }
 
-  async onunload() {
-    await this.repo.flush()
+  onunload() {
+    void this.repo.flush()
   }
 
   async openBoard() {
@@ -120,7 +127,7 @@ export default class FlowPlugin extends Plugin {
       leaf = workspace.getLeaf('tab')
       await leaf.setViewState({ type: VIEW, active: true })
     }
-    workspace.revealLeaf(leaf)
+    await workspace.revealLeaf(leaf)
   }
 
   async changeFolder(folder: string) {
