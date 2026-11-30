@@ -1,63 +1,113 @@
-# 흐름
+# Task Crafting
 
-『업무 시각화 2/e』(도미니카 드그란디스)를 바탕으로 만든 개인 업무 보드예요. 내 업무를 스티키로 붙이고 옮기면, 그 기록으로 시간 도둑과 흐름 지표를 계산해요.
+A personal sticky-note kanban for Obsidian. Put every piece of work on the board, keep work-in-progress under a limit, and review each week with flow metrics built from your own move history.
 
-## Obsidian 플러그인으로 쓰기
+> The interface is in Korean. The plugin shows up in Obsidian as **흐름** (Flow).
 
-1. [Releases](../../releases)에서 `main.js`, `manifest.json`, `styles.css`를 받아요.
-2. 볼트의 `.obsidian/plugins/flow-board/` 폴더에 세 파일을 넣어요.
-3. 설정 → 커뮤니티 플러그인에서 **흐름**을 켜요.
+## Features
 
-직접 빌드하려면:
+- **Sticky-note board.** Columns, swimlanes and colored stickies you define yourself.
+- **WIP limits.** A global in-progress limit plus optional per-column limits. Cards past the limit drop below a limit line, and moving a card over the limit asks for a reason.
+- **Time-thief alerts.** Too much WIP, unplanned work, dependencies and neglected cards are counted live at the top of the board.
+- **Priority levels.** Your own levels, e.g. P1 / P2 / P3 or Urgent / High / Normal, shown as a stamp on each sticky.
+- **Weekly review.** Day-by-day timeline of what you touched, what you finished, and one thing to change next week.
+- **Metrics.** Throughput, flow time, flow efficiency, flow load and work distribution over the last four weeks.
+- **Vault-native.** Everything is stored in one JSON file in your vault. Card notes and weekly review notes are plain Markdown.
+
+## Installation
+
+### Manual
+
+1. Download `main.js`, `manifest.json` and `styles.css` from the latest [release](../../releases).
+2. Create the folder `<your vault>/.obsidian/plugins/flow-board/` and put the three files in it.
+3. Reload Obsidian, then enable **흐름** in **Settings → Community plugins**.
+
+### From source
 
 ```bash
 npm install
-npm run obsidian          # dist-obsidian/에 main.js, styles.css, manifest.json을 만들어요
-node obsidian/build.mjs "<볼트 경로>"   # 빌드하고 그 볼트에 바로 설치해요
+npm run obsidian                          # builds into dist-obsidian/
+node obsidian/build.mjs "/path/to/vault"  # builds and installs into a vault
 ```
 
-- 보드 열기: 왼쪽 리본의 스티키 아이콘, 또는 명령 "흐름: 보드 열기"
-- 작성하기: Cmd/Ctrl + Shift + N
-- 저장: 규칙과 모든 기록이 볼트의 `흐름/flow.json` 한 파일에 저장돼요.
-- 카드 노트: 상세 패널의 "노트 만들기" → `흐름/카드/`
-- 회고 노트: 회고에서 "다음 주에 바꿀 것"을 붙여 두면 `흐름/회고/YYYY-Www.md`
-- 내 규칙: Obsidian 설정 → 흐름
+## Usage
 
-## 웹으로 실행
+### Open the board
 
-```bash
-npm install
-npm run app      # 빌드한 앱을 http://localhost:4173 에서 열어요 (매일 쓸 때)
-npm run dev      # 개발 서버 http://localhost:5173
-```
+- Click the sticky-note icon in the left ribbon, or
+- Run **흐름: 보드 열기** (Open board) from the command palette.
 
-`npm run app`으로 연 뒤 Chrome 주소창 오른쪽의 설치 버튼을 누르면 창 하나짜리 앱으로 설치돼요. 설치하면 인터넷이 없어도 열려요.
+### Add work
 
-## 데이터
+- Press **Cmd/Ctrl + Shift + N** anywhere in Obsidian, or **N** while the board is focused.
+- Write one task per line. Pasting several lines creates one sticky per line.
+- Pick a color, marks and a priority, then press **Enter** to add to the queue, or **Cmd/Ctrl + Enter** to start it right away.
+- You can also double-click an empty spot in any column to write a sticky in place.
 
-- 모든 기록은 이 브라우저의 IndexedDB에 저장돼요. 서버로 보내지 않아요.
-- 브라우저 데이터를 지우면 함께 지워져요. 오른쪽 위 "나" 메뉴의 **백업 내보내기**로 가끔 파일을 받아 두세요.
-- 기록은 이동 기록(이벤트)이 원본이고, 보드는 그 기록을 다시 재생해서 만들어요. 데스크탑 앱으로 옮길 때는 `src/store/repo.ts`의 저장소 구현만 바꾸면 돼요.
+### Move work
 
-## 구조
+- Drag stickies between columns and lanes, or use the **Move** buttons in the card panel.
+- Moving a card into a waiting column asks what you are waiting on. Moving past a WIP limit asks for a reason; both are recorded.
+- The queue is numbered in the order you will start things. The in-progress column is ordered top-down by what to finish first.
+- Click a sticky to open the card panel. Double-click it to rename it.
 
-```
-src/domain/   types, reduce(기록 재생), metrics(시간 도둑), weekly(흐름 지표), marks, sample
-src/store/    repo(저장 경계), idbRepo(IndexedDB), boardStore
-src/ui/       Board, Sticky, CardPanel, Review, RulesView, Modals
-src/styles/   flow.css (디자인 시스템, Obsidian 테마 변수와 연결)
-obsidian/     플러그인 입구, 볼트 저장소(flow.json), 카드·회고 노트
-```
+### Card panel
 
-## 책에서 가져온 것
-
-| 책 | 흐름 |
+| Section | What it does |
 |---|---|
-| 다섯 시간 도둑 | 보드 위 시간 도둑 막대 (너무 많은 진행 중 업무, 계획에 없던 업무, 의존성, 방치된 업무), 할 일 순서로 우선순위 |
-| 진행 중 업무 제한 | 작업 중 전체 한도, 칸마다 한도, 넘길 때 이유 기록 |
-| 가로 레인 | 내 규칙에서 만드는 레인 |
-| 약속선, 다음 작업 TOP N | 백로그 서랍과 할 일 사이의 약속선, 할 일 칸 한도 |
-| 분홍 점 | 다른 업무로 인해 홀딩된 횟수 |
-| 카드 해부도 | 표제와 하위 진행 막대, 카드 ID, 종료일, 선행 작업 |
-| 흐름 지표 5가지 | 회고의 흐름 속도, 흐름 타임, 흐름 효율성, 흐름 분배, 흐름 부하 |
-| 피드백으로 조정 | 회고의 "다음 주에 바꿀 것", 다음 주 맨 위에 다시 표시 |
+| Move / order | Change column, or move up and down in the queue. |
+| Priority | Set a priority level. |
+| Waiting on | Who or what the card is waiting for. Earlier entries appear as quick picks. |
+| Color / marks | Work type color and marks (e.g. unplanned, blocked). |
+| Hold +1 | Count how many times this card was put on hold for other work. |
+| Memo / note | A short memo, or **노트 만들기** to create a linked Markdown note. |
+| Links | Parent task, prerequisites, and who is waiting on you. |
+| Card info | Ticket ID, due date, lane. |
+| History | Every move, edit and override reason. |
+
+### Weekly review and metrics
+
+- **회고** (Review) shows the week's summary, a day-by-day timeline, neglected cards, and a field for one change to try next week. That note is pinned at the top of next week's review.
+- **지표** (Metrics) shows flow efficiency, work distribution, four-week trends and the time thieves for the selected week.
+- Use **예시 4주로 미리 보기** to preview both screens with sample data.
+
+### Rules
+
+Open **Settings → 흐름** or the **나 → 내 규칙** menu to define:
+
+- **Statuses** with a name, a meaning (queue, in progress, waiting, done, backlog) and an optional limit
+- **Swimlanes**
+- **Sticky colors**
+- **Marks**
+- **Priority levels**, with presets for P1–P3 or Urgent / High / Normal
+- **Priority rule**, a sentence shown above the queue
+- **WIP limit** and the reminder threshold in days
+
+## Commands
+
+| Command | Default hotkey |
+|---|---|
+| 흐름: 보드 열기 (Open board) | |
+| 흐름: 작성하기 (Add work) | Cmd/Ctrl + Shift + N |
+| 흐름: 이번 주 회고 노트 쓰기 (Write this week's review note) | |
+
+## Data
+
+| Path | Contents |
+|---|---|
+| `흐름/flow.json` | Rules and the full event history, one event per line. The board is rebuilt by replaying it. |
+| `흐름/카드/*.md` | Card notes created from the card panel. |
+| `흐름/회고/YYYY-Www.md` | Weekly review notes. Only the block between the `flow:start` and `flow:end` comments is rewritten, so text you add below it is kept. |
+
+- The folder name can be changed in settings.
+- Changes to `flow.json` made on another device, for example through iCloud, are picked up automatically.
+- Use **나 → 백업 내보내기 / 백업 불러오기** to export or import the whole board as a JSON file.
+
+## Development
+
+```bash
+npm run dev       # web version at http://localhost:5173
+npm run obsidian  # type-check and build the plugin
+```
+
+The same React app runs on the web, with IndexedDB storage, and inside Obsidian, with vault storage. Only the storage layer (`src/store/repo.ts`) and the host (`src/host.ts`) differ between the two.
