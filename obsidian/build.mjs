@@ -32,7 +32,7 @@ cpSync(join(here, 'manifest.json'), join(out, 'manifest.json'))
 const vault = process.argv[2]
 if (vault) {
   if (!existsSync(join(vault, '.obsidian'))) throw new Error(`Obsidian 볼트가 아니에요: ${vault}`)
-  const dest = join(vault, '.obsidian/plugins/flow-board')
+  const dest = join(vault, '.obsidian/plugins/task-crafting')
   mkdirSync(dest, { recursive: true })
   for (const f of ['main.js', 'styles.css', 'manifest.json']) cpSync(join(out, f), join(dest, f))
   console.log(`설치했어요: ${dest}`)

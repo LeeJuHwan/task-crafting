@@ -594,7 +594,7 @@
 .flow .rules .lead { color: var(--f-ink2); }
 .flow .card-sec { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-5) var(--sp-6) var(--sp-6); border-radius: 20px; background: var(--f-card); box-shadow: inset 0 0 0 1px var(--f-line); }
 .flow .card-sec h2 { font-size: var(--fs-l); font-weight: 800; letter-spacing: -0.02em; }
-.flow .card-sec > .hint { margin: 0 !important; }
+.flow .card-sec > .hint { margin: 0; }
 .flow .card-sec > .btn { align-self: flex-start; background: transparent; box-shadow: inset 0 0 0 1px var(--f-line2); color: var(--f-ink2); }
 .flow .card-sec > .btn:hover { color: var(--f-ink); background: var(--f-raise); }
 .flow .st-rows { display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -749,7 +749,7 @@
 .flow.is-obsidian .toast { position: absolute; }
 .flow.is-obsidian .sparkles { position: absolute; }
 .theme-light .flow { color-scheme: light; --f-well: color-mix(in srgb, var(--f-bg), #000 4%); --f-tray: color-mix(in srgb, var(--f-bg), #000 3%); --f-card: var(--f-bg); --s-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), 0 10px 16px -12px rgba(0, 0, 0, 0.45); --s-shadow-hi: 0 2px 2px rgba(0, 0, 0, 0.12), 0 18px 24px -14px rgba(0, 0, 0, 0.5); }
-.flow-view-content { padding: 0 !important; overflow: hidden !important; }
+.workspace-leaf-content[data-type='task-crafting-board'] > .view-content.flow-view-content { padding: 0; overflow: hidden; }
 .flow-settings .flow { min-height: 0; background: transparent; }
 .flow-settings .flow .page { padding: 0; }
 .flow-settings .flow .pg-head { display: none; }

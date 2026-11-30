@@ -9,7 +9,7 @@ import { RulesView } from '../src/ui/RulesView'
 import { VaultRepo } from './vaultRepo'
 import { openCardNote, writeRetroNote } from './notes'
 
-const VIEW = 'flow-board'
+const VIEW = 'task-crafting-board'
 
 interface Settings {
   /** 흐름 파일이 들어갈 폴더 */
@@ -17,7 +17,7 @@ interface Settings {
   /** 다음 주에 바꿀 것을 적으면 회고 노트를 만든다 */
   retroNotes: boolean
 }
-const DEFAULTS: Settings = { folder: '흐름', retroNotes: true }
+const DEFAULTS: Settings = { folder: 'Task Crafting', retroNotes: true }
 
 export default class FlowPlugin extends Plugin {
   settings: Settings = DEFAULTS
@@ -27,7 +27,13 @@ export default class FlowPlugin extends Plugin {
   private seenEvents = 0
 
   async onload() {
-    this.settings = { ...DEFAULTS, ...((await this.loadData()) as Partial<Settings> | null) }
+    const saved = (await this.loadData()) as Partial<Settings> | null
+    this.settings = { ...DEFAULTS, ...saved }
+    // 이전 버전(흐름 폴더)에서 쓰던 기록이 있으면 그 폴더를 계속 쓴다
+    if (!saved?.folder && !this.app.vault.getAbstractFileByPath(`${DEFAULTS.folder}/flow.json`) && this.app.vault.getAbstractFileByPath('흐름/flow.json')) {
+      this.settings.folder = '흐름'
+      await this.saveData(this.settings)
+    }
     this.repo = new VaultRepo(this.app, `${this.settings.folder}/flow.json`)
     this.store = new BoardStore(this.repo)
     this.host = {
@@ -56,7 +62,7 @@ export default class FlowPlugin extends Plugin {
     this.registerEvent(
       this.app.vault.on('modify', async (f) => {
         if (!(f instanceof TFile) || f.path !== this.repo.path) return
-        const now = await this.app.vault.adapter.read(f.path)
+        const now = await this.app.vault.read(f)
         if (now === this.repo.lastWritten) return
         this.repo.forget()
         await this.store.init()
@@ -65,12 +71,11 @@ export default class FlowPlugin extends Plugin {
     )
 
     this.registerView(VIEW, (leaf) => new FlowView(leaf, this))
-    this.addRibbonIcon('sticky-note', '흐름 보드 열기', () => void this.openBoard())
-    this.addCommand({ id: 'open-board', name: '보드 열기', callback: () => void this.openBoard() })
+    this.addRibbonIcon('sticky-note', 'Open Task Crafting board', () => void this.openBoard())
+    this.addCommand({ id: 'open-board', name: 'Open board', callback: () => void this.openBoard() })
     this.addCommand({
       id: 'capture',
-      name: '작성하기',
-      hotkeys: [{ modifiers: ['Mod', 'Shift'], key: 'n' }],
+      name: 'Add work',
       callback: async () => {
         await this.openBoard()
         // 화면이 막 열렸으면 그려질 때까지 잠깐 기다린다
@@ -79,7 +84,7 @@ export default class FlowPlugin extends Plugin {
     })
     this.addCommand({
       id: 'retro-note',
-      name: '이번 주 회고 노트 쓰기',
+      name: "Write this week's review note",
       callback: async () => {
         const p = await writeRetroNote(this.app, this.settings.folder, this.store, Date.now())
         const f = this.app.vault.getAbstractFileByPath(p)
@@ -105,7 +110,7 @@ export default class FlowPlugin extends Plugin {
 
   async changeFolder(folder: string) {
     await this.repo.flush()
-    this.settings.folder = normalizePath(folder.trim() || '흐름')
+    this.settings.folder = normalizePath(folder.trim() || DEFAULTS.folder)
     await this.saveData(this.settings)
     new Notice('폴더를 바꿨어요. Obsidian을 다시 열면 새 폴더의 flow.json을 써요.')
   }
@@ -122,7 +127,7 @@ class FlowView extends ItemView {
     return VIEW
   }
   getDisplayText() {
-    return '흐름'
+    return 'Task Crafting'
   }
   getIcon() {
     return 'sticky-note'
@@ -154,7 +159,7 @@ class FlowSettingTab extends PluginSettingTab {
     const { containerEl } = this
     containerEl.empty()
     new Setting(containerEl)
-      .setName('흐름 폴더')
+      .setName('데이터 폴더')
       .setDesc('규칙과 모든 기록이 이 폴더의 flow.json 한 파일에 저장돼요. 카드 노트는 카드/, 회고 노트는 회고/ 아래에 만들어져요.')
       .addText((t) =>
         t.setValue(this.plugin.settings.folder).onChange(async (v) => {
@@ -177,7 +182,7 @@ class FlowSettingTab extends PluginSettingTab {
       host: this.plugin.host,
       toast: (m) => new Notice(m),
       ask: async () => null,
-      confirm: async (o) => window.confirm(`${o.title}\n\n${o.body}`),
+      confirm: async () => true,
       openCard: () => {},
       shakeActive: () => {},
     }

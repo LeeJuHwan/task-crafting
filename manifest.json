@@ -1,9 +1,10 @@
 {
-  "id": "flow-board",
-  "name": "흐름",
-  "version": "0.1.0",
+  "id": "task-crafting",
+  "name": "Task Crafting",
+  "version": "0.2.0",
   "minAppVersion": "1.5.0",
-  "description": "『업무 시각화』를 따르는 개인 스티키 칸반. 진행 한도, 시간 도둑, 흐름 지표, 주간 회고.",
-  "author": "me",
+  "description": "Sticky-note kanban with WIP limits, time-thief alerts, flow metrics and weekly reviews, stored as files in your vault.",
+  "author": "LeeJuHwan",
+  "authorUrl": "https://github.com/LeeJuHwan",
   "isDesktopOnly": false
 }

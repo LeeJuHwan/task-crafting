@@ -1,4 +1,4 @@
-import { normalizePath, type App } from 'obsidian'
+import { normalizePath, TFile, type App } from 'obsidian'
 import { DEFAULT_CONFIG, type Config, type StoredEvent, type WorkEvent } from '../src/domain/types'
 import type { Repo } from '../src/store/repo'
 
@@ -30,16 +30,17 @@ export class VaultRepo implements Repo {
 
   private async load(): Promise<FileData> {
     if (this.data) return this.data
-    const ad = this.app.vault.adapter
-    if (await ad.exists(this.path)) {
-      const raw = await ad.read(this.path)
+    const vault = this.app.vault
+    const file = vault.getAbstractFileByPath(this.path)
+    if (file instanceof TFile) {
+      const raw = await vault.read(file)
       this.lastWritten = raw
       try {
         const d = JSON.parse(raw) as Partial<FileData>
         this.data = { app: 'flow', version: 1, config: { ...DEFAULT_CONFIG, ...(d.config ?? {}) }, events: Array.isArray(d.events) ? d.events : [] }
       } catch {
         // 손상된 파일은 덮어쓰지 않도록 옆에 남겨 두고 새로 시작한다
-        await ad.write(this.path.replace(/\.json$/, `.broken-${Date.now()}.json`), raw)
+        await vault.create(this.path.replace(/\.json$/, `.broken-${Date.now()}.json`), raw)
         this.data = { app: 'flow', version: 1, config: DEFAULT_CONFIG, events: [] }
       }
     } else {
@@ -72,11 +73,13 @@ export class VaultRepo implements Repo {
     const text = this.serialize(this.data)
     if (text === this.lastWritten) return
     this.writing = this.writing.then(async () => {
-      const ad = this.app.vault.adapter
+      const vault = this.app.vault
       const dir = this.path.split('/').slice(0, -1).join('/')
-      if (dir && !(await ad.exists(dir))) await this.app.vault.createFolder(dir)
+      if (dir && !vault.getAbstractFileByPath(dir)) await vault.createFolder(dir)
       this.lastWritten = text
-      await ad.write(this.path, text)
+      const file = vault.getAbstractFileByPath(this.path)
+      if (file instanceof TFile) await vault.modify(file, text)
+      else await vault.create(this.path, text)
     })
     await this.writing
   }

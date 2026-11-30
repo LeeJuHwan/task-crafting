@@ -12,7 +12,7 @@ async function ensureFolder(app: App, dir: string) {
   const parts = normalizePath(dir).split('/')
   for (let i = 1; i <= parts.length; i++) {
     const p = parts.slice(0, i).join('/')
-    if (!(await app.vault.adapter.exists(p))) await app.vault.createFolder(p)
+    if (!app.vault.getAbstractFileByPath(p)) await app.vault.createFolder(p)
   }
 }
 

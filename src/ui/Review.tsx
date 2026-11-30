@@ -1,6 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { replay } from '../domain/reduce'
-import { SAMPLE_CONFIG, sampleEvents } from '../domain/sample'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { canCount, colorOf } from '../domain/marks'
 import { DAY, daysSince, fmtDate, weekStart } from '../domain/time'
 import { PAPER, type Card, type Config, type WorkEvent } from '../domain/types'
@@ -67,19 +65,10 @@ function KV({ k, v, tone }: { k: string; v: ReactNode; tone?: 'good' | 'bad' | '
 export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
   const { store } = useApp()
   const snap = useBoard(store)
-  const [sample, setSample] = useState(false)
   const [offset, setOffset] = useState<number | null>(null)
   const now = Date.now()
 
-  const src = useMemo(() => {
-    if (!sample) return { events: snap.events, state: snap.state, config: snap.config }
-    const events = sampleEvents(now)
-    return {
-      events,
-      state: replay(events, SAMPLE_CONFIG),
-      config: SAMPLE_CONFIG,
-    }
-  }, [sample, snap, now])
+  const src = { events: snap.events, state: snap.state, config: snap.config }
 
   const thisWeek = weekStart(now)
   // 이번 주에 끝낸 일이 아직 없고 지난주에는 있으면, 처음에는 지난주를 보여 준다
@@ -114,30 +103,10 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
           이번 주로
         </button>
       )}
-      <span className="sp" />
-      {sample ? (
-        <span className="sample-tag">
-          예시 4주를 보고 있어요
-          <button type="button" onClick={() => setSample(false)}>
-            {hasHistory ? '내 기록 보기' : '닫기'}
-          </button>
-        </span>
-      ) : (
-        <button
-          type="button"
-          className="link-btn"
-          onClick={() => {
-            setSample(true)
-            setOffset(null)
-          }}
-        >
-          예시 4주로 미리 보기
-        </button>
-      )}
     </header>
   )
 
-  if (!sample && !hasHistory) {
+  if (!hasHistory) {
     return (
       <>
         {head}
@@ -148,9 +117,6 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
             <a className="btn pri" href="#board">
               보드로 가기
             </a>
-            <button className="btn" type="button" onClick={() => setSample(true)}>
-              예시 4주로 미리 보기
-            </button>
           </div>
         </div>
       </>
@@ -312,7 +278,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                   )}
                 </section>
 
-                <Adjust key={r.start + (sample ? 's' : '')} week={r.start} initial={noteFor(r.start)} disabled={sample} />
+                <Adjust key={r.start} week={r.start} initial={noteFor(r.start)} disabled={false} />
               </aside>
             </div>
           </>

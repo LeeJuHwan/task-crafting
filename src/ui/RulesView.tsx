@@ -134,7 +134,7 @@ export function RulesView() {
 
       <section className="card-sec">
         <h2>가로 레인</h2>
-        <p className="hint" style={{ margin: '-6px 0 14px' }}>
+        <p className="hint">
           보드를 가로로 나눠 일의 흐름을 따로 봐요. 책의 예시처럼 계획에 없던 업무, 프로젝트, 유지보수, 반복 업무로 나누면 서로 경쟁하는 우선순위가 한눈에 보여요. 레인이 없으면 보드는 한 줄이에요.
         </p>
         <div className="st-rows">
@@ -163,7 +163,7 @@ export function RulesView() {
 
       <section className="card-sec">
         <h2>스티키 색</h2>
-        <p className="hint" style={{ margin: '-6px 0 14px' }}>
+        <p className="hint">
           일의 종류를 색으로 나눠요. 회고에서 내 시간이 어떤 종류의 일로 갔는지 색별로 쌓여요. 색이 없으면 모든 스티키가 기본 종이색이에요.
         </p>
         <div className="st-rows">
@@ -220,7 +220,7 @@ export function RulesView() {
 
       <section className="card-sec">
         <h2>표시</h2>
-        <p className="hint" style={{ margin: '-6px 0 14px' }}>
+        <p className="hint">
           스티키에 붙이는 꼬리표예요. 이름은 자유이고, 시간 도둑 계산에 쓸지만 골라요. 계획에 없던 업무로 계산하는 표시가 있어야 계획에 없던 업무와 계획 비율이 보이고, 막힘으로 계산하는 표시는 의존성에 들어가요.
         </p>
         <div className="st-rows">
@@ -290,7 +290,7 @@ export function RulesView() {
 
       <section className="card-sec">
         <h2>우선순위 규칙</h2>
-        <p className="hint" style={{ margin: '-6px 0 12px' }}>
+        <p className="hint">
           할 일의 순서를 무엇으로 정하는지 적어 두세요. 보드의 할 일 칸 위에 보여서, 순서를 바꿀 때마다 같은 기준을 쓰게 돼요.
         </p>
         <label className="sr" htmlFor="prio">
@@ -303,7 +303,7 @@ export function RulesView() {
           value={draft.rules.priorityRule ?? ''}
           onChange={(e) => setDraft({ ...draft, rules: { ...draft.rules, priorityRule: e.target.value } })}
         />
-        <p className="hint" style={{ marginTop: 8 }}>
+        <p className="hint">
           예: 남이 나를 기다리는 일이 먼저, 그다음 마감이 정해진 일, 나머지는 들어온 순서.
         </p>
       </section>
