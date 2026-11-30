@@ -149,7 +149,7 @@ class FlowView extends ItemView {
     return VIEW
   }
   getDisplayText() {
-    return 'Task Crafting'
+    return 'Task crafting'
   }
   getIcon() {
     return 'sticky-note'

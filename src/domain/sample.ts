@@ -5,33 +5,33 @@ import { DAY, dayStart } from './time'
 export const SAMPLE_CONFIG: Config = {
   ...DEFAULT_CONFIG,
   statuses: [
-    { id: 's-queue', name: '할 일', meaning: 'queue', limit: 5 },
-    { id: 's-active', name: '개발 중', meaning: 'active' },
-    { id: 's-wait', name: '리뷰 대기', meaning: 'waiting' },
-    { id: 's-done', name: '완료', meaning: 'done' },
-    { id: 's-park', name: '백로그', meaning: 'parked' },
+    { id: 's-queue', name: 'To do', meaning: 'queue', limit: 5 },
+    { id: 's-active', name: 'In progress', meaning: 'active' },
+    { id: 's-wait', name: 'In review', meaning: 'waiting' },
+    { id: 's-done', name: 'Done', meaning: 'done' },
+    { id: 's-park', name: 'Backlog', meaning: 'parked' },
   ],
   lanes: [
-    { id: 'l-unplanned', name: '계획에 없던 업무' },
-    { id: 'l-project', name: '프로젝트' },
-    { id: 'l-ops', name: '유지보수' },
+    { id: 'l-unplanned', name: 'Unplanned' },
+    { id: 'l-project', name: 'Projects' },
+    { id: 'l-ops', name: 'Maintenance' },
   ],
   colors: [
-    { id: 'c-dev', name: '개발', color: '#f7da4d' },
-    { id: 'c-review', name: '리뷰', color: '#8ccbf5' },
-    { id: 'c-ops', name: '운영', color: '#ffae5c' },
+    { id: 'c-dev', name: 'Dev', color: '#f7da4d' },
+    { id: 'c-review', name: 'Review', color: '#8ccbf5' },
+    { id: 'c-ops', name: 'Ops', color: '#ffae5c' },
     { id: 'c-cx', name: 'CX', color: '#f78cbb' },
-    { id: 'c-improve', name: '개선', color: '#b6e36a' },
+    { id: 'c-improve', name: 'Improve', color: '#b6e36a' },
   ],
   priorities: [
-    { id: 'p-1', name: '긴급' },
-    { id: 'p-2', name: '높음' },
-    { id: 'p-3', name: '보통' },
+    { id: 'p-1', name: 'P1' },
+    { id: 'p-2', name: 'P2' },
+    { id: 'p-3', name: 'P3' },
   ],
   marks: [
-    { id: 'm-int', name: '계획에 없던 업무', meaning: 'unplanned' },
-    { id: 'm-block', name: '막힘', meaning: 'blocked' },
-    { id: 'm-refund', name: '환불 정책', meaning: 'none' },
+    { id: 'm-int', name: 'Unplanned', meaning: 'unplanned' },
+    { id: 'm-block', name: 'Blocked', meaning: 'blocked' },
+    { id: 'm-refund', name: 'Refunds', meaning: 'none' },
   ],
 }
 
@@ -49,31 +49,31 @@ interface Ex {
   p?: 1 | 2 | 3
 }
 const S: Ex[] = [
-  { t: '결제 환불 정책 변경 설계', c: 'c-dev', steps: [[-27, 'queue'], [-26, 'active'], [-6, 'done']], marks: ['m-refund'] },
-  { t: '정산 대사 0원 결제 제외', c: 'c-dev', steps: [[-24, 'queue'], [-23, 'active'], [-21, 'waiting', '정산팀 확인'], [-20, 'done']] },
-  { t: '90% 환불 수동 취소 차단', c: 'c-dev', steps: [[-24, 'queue'], [-22, 'active', '', '설계와 같이 보면 빠를 것 같아서'], [-20, 'done']] },
-  { t: '파트너 입점 문의 응대', c: 'c-cx', int: true, steps: [[-26, 'active', '', '매장이 기다리는 중'], [-26, 'done']] },
-  { t: 'actuator 엔드포인트 막기', c: 'c-ops', int: true, steps: [[-17, 'active', '', '운영 보안 이슈'], [-17, 'done']] },
-  { t: '공용 테스트 환경 만들기', c: 'c-improve', steps: [[-25, 'queue'], [-19, 'active'], [-18, 'waiting', '리뷰어 A 리뷰'], [-17, 'done']] },
-  { t: 'DDL 승인 흐름 정리', c: 'c-improve', steps: [[-20, 'queue'], [-19, 'active', '', '주말 전에 끝내고 싶어서'], [-16, 'done']] },
-  { t: 'API 문서화 방식 정하기', c: 'c-dev', steps: [[-14, 'queue'], [-13, 'active'], [-13, 'done']] },
-  { t: '휴면 계정 10건 정리', c: 'c-cx', int: true, steps: [[-12, 'active', '', 'CX 급한 요청'], [-12, 'done']] },
-  { t: 'DB 메모리 알림 기준 변경', c: 'c-ops', int: true, steps: [[-13, 'active'], [-13, 'waiting', 'DBA 확인'], [-11, 'done']] },
-  { t: '알림톡 발송 실패 확인', c: 'c-cx', int: true, steps: [[-11, 'active', '', '매장 대기 중'], [-11, 'waiting', '외부 업체 답변'], [-4, 'done']] },
-  { t: 'ETL 디스크 80% 공유', c: 'c-ops', int: true, steps: [[-10, 'active'], [-10, 'done']] },
-  { t: 'SSL 인증서 갱신', c: 'c-ops', dots: 2, steps: [[-18, 'queue'], [-12, 'active'], [-12, 'waiting', '인증기관 발급'], [-11, 'active'], [-4, 'done']] },
-  { t: '휴가 중 인증서 문의 안내', c: 'c-ops', int: true, steps: [[-6, 'active', '', '휴가 중 요청'], [-6, 'done']] },
-  { t: '메일 로고 CDN 업로드', c: 'c-ops', int: true, steps: [[-5, 'active'], [-5, 'done']] },
-  { t: '신규 입사자 DB 권한 부여', c: 'c-ops', int: true, steps: [[-4, 'active'], [-4, 'done']] },
-  { t: 'PR 템플릿 개편', c: 'c-improve', steps: [[-5, 'queue'], [-5, 'active'], [-5, 'done']] },
-  { t: '관리자 환불 정책 API', p: 1, c: 'c-dev', ref: 'TASK-116', dots: 3, steps: [[-6, 'queue'], [-5, 'active'], [-2, 'waiting', '리뷰어 B 리뷰']], marks: ['m-refund'], after: [0] },
-  { t: '파트너 환불 정책 API', p: 2, c: 'c-dev', ref: 'TASK-114', dots: 1, steps: [[-6, 'queue'], [-5, 'active', '', '같은 기능이라 같이 하려고'], [-2, 'waiting', '리뷰어 3명']], marks: ['m-refund'], after: [0] },
-  { t: '결제유형 PR 리뷰', p: 1, c: 'c-review', steps: [[-11, 'queue']], blocking: '동료 C' },
-  { t: '해지 API 리뷰', p: 3, c: 'c-review', steps: [[-3, 'queue']], blocking: '리뷰어 A' },
-  { t: 'DDL 운영 반영', p: 3, c: 'c-ops', steps: [[-4, 'queue']] },
-  { t: '판매자 환불 정책 API', p: 2, c: 'c-dev', ref: 'TASK-113', steps: [[-6, 'queue']], marks: ['m-refund'], after: [17] },
-  { t: '환불 정책 변경', p: 2, c: 'c-dev', steps: [[-6, 'queue'], [-5, 'active']] },
-  { t: 'k8s Secret 이관', c: 'c-ops', steps: [[-24, 'queue'], [-23, 'active'], [-9, 'parked']] },
+  { t: 'Design new refund policy', c: 'c-dev', steps: [[-27, 'queue'], [-26, 'active'], [-6, 'done']], marks: ['m-refund'] },
+  { t: 'Skip zero-amount payments in reconciliation', c: 'c-dev', steps: [[-24, 'queue'], [-23, 'active'], [-21, 'waiting', 'Finance team'], [-20, 'done']] },
+  { t: 'Block manual cancel on 90% refunds', c: 'c-dev', steps: [[-24, 'queue'], [-22, 'active', '', 'Faster to do alongside the design'], [-20, 'done']] },
+  { t: 'Answer partner onboarding question', c: 'c-cx', int: true, steps: [[-26, 'active', '', 'Store is waiting'], [-26, 'done']] },
+  { t: 'Lock down actuator endpoints', c: 'c-ops', int: true, steps: [[-17, 'active', '', 'Security issue in production'], [-17, 'done']] },
+  { t: 'Set up shared test environment', c: 'c-improve', steps: [[-25, 'queue'], [-19, 'active'], [-18, 'waiting', 'Review by Alex'], [-17, 'done']] },
+  { t: 'Document DDL approval flow', c: 'c-improve', steps: [[-20, 'queue'], [-19, 'active', '', 'Wanted it done before the weekend'], [-16, 'done']] },
+  { t: 'Decide how to document APIs', c: 'c-dev', steps: [[-14, 'queue'], [-13, 'active'], [-13, 'done']] },
+  { t: 'Clean up 10 dormant accounts', c: 'c-cx', int: true, steps: [[-12, 'active', '', 'Urgent request from CX'], [-12, 'done']] },
+  { t: 'Tune DB memory alert threshold', c: 'c-ops', int: true, steps: [[-13, 'active'], [-13, 'waiting', 'DBA check'], [-11, 'done']] },
+  { t: 'Investigate failed notifications', c: 'c-cx', int: true, steps: [[-11, 'active', '', 'Store waiting'], [-11, 'waiting', 'Vendor reply'], [-4, 'done']] },
+  { t: 'Report ETL disk at 80%', c: 'c-ops', int: true, steps: [[-10, 'active'], [-10, 'done']] },
+  { t: 'Renew SSL certificate', c: 'c-ops', dots: 2, steps: [[-18, 'queue'], [-12, 'active'], [-12, 'waiting', 'Certificate authority'], [-11, 'active'], [-4, 'done']] },
+  { t: 'Answer cert question while on leave', c: 'c-ops', int: true, steps: [[-6, 'active', '', 'Request during vacation'], [-6, 'done']] },
+  { t: 'Upload email logo to CDN', c: 'c-ops', int: true, steps: [[-5, 'active'], [-5, 'done']] },
+  { t: 'Grant DB access to new hire', c: 'c-ops', int: true, steps: [[-4, 'active'], [-4, 'done']] },
+  { t: 'Revamp PR template', c: 'c-improve', steps: [[-5, 'queue'], [-5, 'active'], [-5, 'done']] },
+  { t: 'Admin refund policy API', p: 1, c: 'c-dev', ref: 'TASK-116', dots: 3, steps: [[-6, 'queue'], [-5, 'active'], [-2, 'waiting', 'Review by Sam']], marks: ['m-refund'], after: [0] },
+  { t: 'Partner refund policy API', p: 2, c: 'c-dev', ref: 'TASK-114', dots: 1, steps: [[-6, 'queue'], [-5, 'active', '', 'Same feature, doing them together'], [-2, 'waiting', 'Three reviewers']], marks: ['m-refund'], after: [0] },
+  { t: 'Review payment type PR', p: 1, c: 'c-review', steps: [[-11, 'queue']], blocking: 'Jordan' },
+  { t: 'Review cancellation API', p: 3, c: 'c-review', steps: [[-3, 'queue']], blocking: 'Alex' },
+  { t: 'Apply DDL to production', p: 3, c: 'c-ops', steps: [[-4, 'queue']] },
+  { t: 'Seller refund policy API', p: 2, c: 'c-dev', ref: 'TASK-113', steps: [[-6, 'queue']], marks: ['m-refund'], after: [17] },
+  { t: 'Change refund policy', p: 2, c: 'c-dev', steps: [[-6, 'queue'], [-5, 'active']] },
+  { t: 'Migrate k8s secrets', c: 'c-ops', steps: [[-24, 'queue'], [-23, 'active'], [-9, 'parked']] },
 ]
 
 const statusFor = (m: Meaning) => DEFAULT_CONFIG.statuses.find((s) => s.meaning === m)!.id
@@ -98,7 +98,7 @@ export function sampleEvents(now: number): WorkEvent[] {
     const patchAt = base + x.steps[0][0] * DAY + 14 * 3_600_000
     if (x.blocking) out.push({ type: 'edited', at: patchAt, id, patch: { blocking: x.blocking } })
     if (x.after) out.push({ type: 'edited', at: patchAt + 60_000, id, patch: { after: x.after.map((n) => 'ex' + n) } })
-    if (x.marks?.includes('m-refund') && ci !== 0) out.push({ type: 'edited', at: patchAt + 120_000, id, patch: { parentId: 'ex' + S.findIndex((y) => y.t === '환불 정책 변경') } })
+    if (x.marks?.includes('m-refund') && ci !== 0) out.push({ type: 'edited', at: patchAt + 120_000, id, patch: { parentId: 'ex' + S.findIndex((y) => y.t === 'Change refund policy') } })
     if (x.ref) out.push({ type: 'edited', at: patchAt + 180_000, id, patch: { ref: x.ref } })
     for (let k = 0; k < (x.dots ?? 0); k++) out.push({ type: 'interrupted', at: base + x.steps[x.steps.length - 1][0] * DAY + 13 * 3_600_000 + k * 600_000, id })
   })

@@ -1,4 +1,4 @@
-// Task Crafting 소개 페이지. Aceternity 랜딩 구성(스포트라이트 히어로, 컨테이너 스크롤, 벤토 그리드)을 따른다.
+// Task crafting 소개 페이지. Aceternity 랜딩 구성(스포트라이트 히어로, 컨테이너 스크롤, 벤토 그리드)을 따른다.
 // 가운데 창 안에서는 예시 기록을 넣은 진짜 앱이 메모리 저장소로 돌아간다.
 import { motion, useScroll, useTransform, type MotionValue } from 'motion/react'
 import { useMemo, useRef, type ReactNode } from 'react'
@@ -22,7 +22,7 @@ export function Landing() {
       <Closing />
       <footer className="lp-foot">
         <span className="lp-logo" aria-hidden="true" />
-        <span>Task Crafting</span>
+        <span>Task crafting</span>
         <span className="lp-sp" />
         <a href={GITHUB}>GitHub</a>
         <span>MIT License</span>
@@ -36,7 +36,7 @@ function Nav() {
     <header className="lp-nav">
       <a className="lp-brand" href="#top">
         <span className="lp-logo" aria-hidden="true" />
-        Task Crafting
+        Task crafting
       </a>
       <nav>
         <a href="#features">Features</a>
@@ -158,7 +158,7 @@ function Demo() {
           <span className="dir muted">Projects</span>
         </aside>
         <div className="lp-ob-main">
-          <div className="lp-ob-tab">Task Crafting</div>
+          <div className="lp-ob-tab">Task crafting</div>
           <div className="workspace-leaf-content" data-type="task-crafting-board">
             <div className="view-content flow-view-content">
               <App store={store} host={host} />
@@ -282,8 +282,8 @@ function Sticky({ c, children, spill }: { c: string; children: ReactNode; spill?
 }
 
 const STEPS = [
-  { k: 'Install', t: 'Find Task Crafting in Community plugins and enable it.', code: 'Settings → Community plugins → Browse' },
-  { k: 'Capture', t: 'Open the board and write one task per line. Each line becomes a sticky.', code: 'Task Crafting: Add work' },
+  { k: 'Install', t: 'Find Task crafting in Community plugins and enable it.', code: 'Settings → Community plugins → Browse' },
+  { k: 'Capture', t: 'Open the board and write one task per line. Each line becomes a sticky.', code: 'Task crafting: Add work' },
   { k: 'Review', t: 'At the end of the week, check 회고 and 지표, then leave one change for next week.', code: 'reviews/2026-W48.md' },
 ]
 
