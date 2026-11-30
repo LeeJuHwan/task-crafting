@@ -151,6 +151,9 @@ class FlowView extends ItemView {
     this.contentEl.empty()
     this.contentEl.addClass('flow-view-content')
     this.root = createRoot(this.contentEl)
+    // Obsidian은 aria-label이 있는 요소마다 말풍선을 띄운다. 흐름은 자체 말풍선을 쓰므로 화면 안에서는 막는다.
+    // React가 이 칸에 먼저 이벤트를 걸어 두므로, 여기서 멈춰도 흐름의 마우스 동작은 그대로다
+    this.registerDomEvent(this.contentEl, 'mouseover', (e) => e.stopPropagation())
     this.root.render(
       <MotionConfig reducedMotion="user">
         <App_ store={this.plugin.store} host={this.plugin.host} />

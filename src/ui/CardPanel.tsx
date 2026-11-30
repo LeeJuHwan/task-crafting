@@ -89,13 +89,16 @@ export function CardPanel({ id }: { id: string }) {
   return (
     <motion.aside
       className="panel"
-      aria-label="카드 상세"
+      aria-labelledby="panel-t"
       onKeyDown={(e) => e.key === 'Escape' && openCard(null)}
       initial={{ x: 28, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
       transition={{ type: 'spring', bounce: 0.12, duration: 0.42 }}
     >
-      <div className="panel-h" ref={headRef} tabIndex={-1} aria-label="카드 상세 열림">
+      <div className="panel-h" ref={headRef} tabIndex={-1}>
+        <span className="sr" id="panel-t">
+          카드 상세
+        </span>
         <span className="ph-status">
           <i style={{ background: bg }} />
           {status?.name}
@@ -119,7 +122,7 @@ export function CardPanel({ id }: { id: string }) {
               className="ps-title"
               rows={1}
               value={draft.title}
-              aria-label="제목"
+              aria-labelledby="panel-t"
               onChange={(e) => setDraft({ ...draft, title: e.target.value.replace(/\n/g, ' ') })}
               onBlur={() => commit('title')}
               onKeyDown={(e) => {
@@ -186,7 +189,7 @@ export function CardPanel({ id }: { id: string }) {
                 <input id="f-wait" className="gf-inp" autoComplete="off" value={draft.waitingOn} onChange={(e) => setDraft({ ...draft, waitingOn: e.target.value })} onBlur={() => commit('waitingOn')} />
               </GlowField>
               {waitSugg.length > 0 && (
-                <div className="sugg" role="group" aria-label="전에 쓴 것">
+                <div className="sugg">
                   {waitSugg.map((x) => (
                     <button key={x} type="button" aria-pressed={c.waitingOn === x} onClick={() => edit({ waitingOn: x })}>
                       {x}

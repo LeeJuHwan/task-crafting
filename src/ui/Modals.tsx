@@ -109,7 +109,7 @@ export function AskModal({ opts, onDone }: { opts: AskOptions; onDone: (v: strin
         </GlowField>
         {opts.suggestions && opts.suggestions.length > 0 && (
           <>
-            <div className="sugg" role="group" aria-label="전에 쓴 값">
+            <div className="sugg">
               <span className="sugg-k">전에 쓴 것</span>
               {opts.suggestions.slice(0, 6).map((x) => (
                 <button key={x} type="button" aria-pressed={v === x} onClick={() => setV(x)}>
@@ -167,7 +167,7 @@ export function CaptureModal({
         <textarea
           autoFocus
           className="cap-in"
-          aria-label="적을 일. 한 줄에 하나씩, 여러 줄이면 줄마다 스티키가 돼요"
+          aria-labelledby="cap-t"
           rows={Math.min(8, Math.max(3, text.split('\n').length))}
           value={text}
           onChange={(e) => setText(e.target.value)}

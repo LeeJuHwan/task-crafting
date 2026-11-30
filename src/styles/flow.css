@@ -80,7 +80,8 @@
 /* Obsidian의 기본 버튼·입력칸 스타일을 이기도록 .flow 아래에서 한 번 지운다 */
 .flow button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; height: auto; min-height: 0; box-shadow: none; cursor: pointer; letter-spacing: inherit; text-align: inherit; }
 .flow button:disabled { cursor: default; }
-.flow input, .flow select, .flow textarea { font: inherit; color: inherit; letter-spacing: inherit; height: auto; }
+.flow input, .flow select, .flow textarea { font: inherit; color: inherit; letter-spacing: inherit; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.flow input:hover, .flow input:focus, .flow input:active, .flow textarea:hover, .flow textarea:focus, .flow textarea:active, .flow select:hover, .flow select:focus { box-shadow: none; border-color: transparent; outline: none; }
 .flow :where(a) { color: inherit; }
 .flow :where(kbd) { font-family: inherit; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--f-well); box-shadow: inset 0 0 0 1px var(--f-line2); color: var(--f-ink2); }
 .flow :focus-visible { outline: 2px solid var(--f-focus); outline-offset: 2px; }
@@ -252,8 +253,8 @@
 .flow .cell .add:hover { background: var(--f-raise); color: var(--f-ink); }
 .flow .cell.slim .add { margin-top: 0; padding: 4px 8px; text-align: start; opacity: 0; }
 .flow .cell.slim:hover .add { opacity: 0.8; }
-.flow .slot { aspect-ratio: 1; border-radius: 4px; border: 1.5px dashed var(--f-line2); display: grid; place-items: center; font-size: var(--fs-xs); color: var(--f-ink3); }
-.flow .more { padding: 8px 10px; border-radius: 10px; font-size: var(--fs-s); font-weight: 700; color: var(--f-ink2); text-align: start; }
+.flow .slot { aspect-ratio: 1; border-radius: 4px; border: 1.5px dashed var(--f-line); display: grid; place-items: center; font-size: var(--fs-xs); color: var(--f-ink3); }
+.flow .more { display: block; padding: 8px 10px; border-radius: 10px; font-size: var(--fs-s); font-weight: 700; color: var(--f-ink2); text-align: start; }
 .flow .more:hover { background: var(--f-raise); color: var(--f-ink); }
 .flow .cell.shake { animation: f-shake 0.4s; }
 @keyframes f-shake { 20%, 60% { translate: -4px 0; } 40%, 80% { translate: 4px 0; } }
@@ -267,7 +268,7 @@
 .flow .sticky.is-spill:hover { opacity: 1; rotate: 0deg; translate: 0 -3px; }
 
 /* 접힌 칸(백로그, 완료): 세로 띠 하나 */
-.flow .rail { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-4) 0; border-radius: 18px; background: var(--f-tray); box-shadow: inset 0 0 0 1px var(--f-line); color: var(--f-ink2); align-self: stretch; transition: background-color 0.15s, box-shadow 0.15s; }
+.flow .rail { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--sp-2); padding: var(--sp-4) 0; border-radius: 18px; background: var(--f-tray); box-shadow: inset 0 0 0 1px var(--f-line); color: var(--f-ink2); align-self: stretch; transition: background-color 0.15s, box-shadow 0.15s; }
 .flow .rail:hover { background: var(--f-card); color: var(--f-ink); }
 .flow .rail.over { box-shadow: 0 0 0 2px var(--f-focus); }
 .flow .rail .chev { font-size: 18px; line-height: 1; color: var(--f-ink3); }
@@ -504,7 +505,7 @@
 .flow .tr-tip span { font-size: 10.5px; color: var(--f-ink3); }
 .flow .tr-tip b { font-size: var(--fs-s); }
 .flow .piles2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4); }
-.flow .pile2 { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); text-align: start; transition: box-shadow 0.15s; }
+.flow .pile2 { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: var(--sp-3); padding: var(--sp-4); text-align: start; transition: box-shadow 0.15s; }
 .flow .pile2:hover { box-shadow: inset 0 0 0 1px var(--f-line2); }
 .flow .pile2[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--f-ink); }
 .flow .pile2 .stack { display: flex; flex-wrap: wrap; align-content: flex-end; gap: 5px; min-height: 58px; }

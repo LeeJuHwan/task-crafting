@@ -1,7 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { isNeglected } from '../domain/metrics'
 import { PrioBadge } from './Priority'
 import type { Card, Mark, Meaning, Status, StickyColor } from '../domain/types'
@@ -147,6 +147,7 @@ export function WritingSticky(props: {
   hint?: string
 }) {
   const [text, setText] = useState(props.initial ?? '')
+  const labelId = useId()
   const ref = useRef<HTMLTextAreaElement>(null)
   const done = useRef(false)
   useEffect(() => {
@@ -171,11 +172,14 @@ export function WritingSticky(props: {
   }
   return (
     <div className="sticky writing" style={{ background: props.bg }}>
+      <span className="sr" id={labelId}>
+        {props.label}
+      </span>
       <textarea
         ref={ref}
         className="st-input"
         rows={1}
-        aria-label={props.label}
+        aria-labelledby={labelId}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => finish(true)}
@@ -263,7 +267,6 @@ export function Sticky(props: StickyProps) {
         {...listeners}
         aria-roledescription="스티키"
         aria-describedby="dnd-help"
-        aria-label={props.card.title}
         onMouseEnter={() => {
           if (timer.current) window.clearTimeout(timer.current)
           timer.current = window.setTimeout(() => setTip(true), 420)

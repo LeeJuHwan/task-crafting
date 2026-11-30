@@ -10,17 +10,19 @@
       .theme-dark { --background-primary: #1e1e1e; --text-normal: #dadada; --text-muted: #b3b3b3; --text-faint: #8a8a8a; --interactive-accent: #8a5cf5; }
       .ob { display: grid; grid-template-columns: 260px 1fr; height: 100%; }
       .side { background: #262626; border-right: 1px solid #333; color: #999; padding: 16px; font-size: 13px; }
-      .main { display: grid; grid-template-rows: 40px 1fr; min-height: 0; }
+      .ob-main { display: grid; grid-template-rows: 40px 1fr; min-height: 0; }
       .tabs { background: #262626; border-bottom: 1px solid #333; color: #ccc; font-size: 13px; display: flex; align-items: center; padding: 0 12px; }
       .pane { min-height: 0; position: relative; }
       button { background: #363636; color: #ddd; border: 1px solid #444; border-radius: 6px; padding: 6px 12px; height: 30px; box-shadow: 0 1px 2px #0008; }
-      input, textarea, select { background: #2a2a2a; border: 1px solid #555; border-radius: 4px; padding: 4px 8px; color: #ddd; height: 30px; }
+      input, textarea, select { background: #2a2a2a; border: 1px solid #555; border-radius: 8px; padding: 4px 8px; color: #ddd; height: 30px; }
+      textarea:focus, input:focus { box-shadow: 0 0 0 2px #888; border-color: #aaa; }
+      button { display: inline-flex; align-items: center; justify-content: center; }
     </style>
   </head>
   <body class="theme-dark">
     <div class="ob">
       <div class="side">사이드바 (노트 목록)</div>
-      <div class="main">
+      <div class="ob-main">
         <div class="tabs">흐름</div>
         <div class="pane workspace-leaf-content" data-type="task-crafting-board"><div class="view-content flow-view-content" id="root" style="height:100%"></div></div>
       </div>

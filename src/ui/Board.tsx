@@ -104,7 +104,8 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
 
   const now = Date.now()
   const ws = weekStart(now)
-  const list = thieves(events, state, config, now)
+  // 계획에 없던 업무로 계산할 표시가 없으면 그 도둑은 셀 수 없으니 보여 주지 않는다
+  const list = thieves(events, state, config, now).filter((t) => t.value !== '?')
   const focused = focus ? list.find((t) => t.key === focus) : null
   const activeIds = idsByMeaning(state, config, 'active')
   const firstActive = config.statuses.find((s) => s.meaning === 'active')?.id
@@ -296,7 +297,7 @@ export function Board({ selected, shaking, onWrite }: { selected: string | null;
         </section>
       )}
 
-      <section className="thieves" aria-label="시간 도둑">
+      <section className="thieves">
         {list.map((t) => (
           <button key={t.key} type="button" className={`thief ${t.level}`} aria-pressed={focus === t.key} onClick={() => setFocus((f) => (f === t.key ? null : t.key))} title={`${t.note}. 누르면 해당 스티키만 밝게 보여요`}>
             <i aria-hidden="true" />
