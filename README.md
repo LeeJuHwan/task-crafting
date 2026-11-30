@@ -2,6 +2,10 @@
 
 A sticky-note kanban for Obsidian. Keep work-in-progress under a limit, see what is stuck, and review each week from your own history.
 
+![TaskCrafting board inside Obsidian](docs/images/board.png)
+
+![Features: WIP limits, time thieves, priority levels, weekly review, flow metrics, vault files](docs/images/features.png)
+
 > The interface is in Korean.
 
 ## Install
