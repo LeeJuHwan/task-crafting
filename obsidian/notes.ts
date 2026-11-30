@@ -21,7 +21,7 @@ export async function openCardNote(app: App, root: string, card: Card, store: Bo
   const existing = card.notePath ? app.vault.getAbstractFileByPath(card.notePath) : null
   let file = existing instanceof TFile ? existing : null
   if (!file) {
-    const dir = normalizePath(`${root}/카드`)
+    const dir = normalizePath(`${root}/cards`)
     await ensureFolder(app, dir)
     let path = normalizePath(`${dir}/${safe(card.title)}.md`)
     for (let n = 2; app.vault.getAbstractFileByPath(path); n++) path = normalizePath(`${dir}/${safe(card.title)} ${n}.md`)
@@ -100,7 +100,7 @@ export async function writeRetroNote(app: App, root: string, store: BoardStore, 
     .filter((x) => x != null)
     .join('\n')
 
-  const dir = normalizePath(`${root}/회고`)
+  const dir = normalizePath(`${root}/reviews`)
   await ensureFolder(app, dir)
   const path = normalizePath(`${dir}/${isoWeek(r.start)}.md`)
   const f = app.vault.getAbstractFileByPath(path)

@@ -1,4 +1,4 @@
-import { ItemView, Notice, Plugin, PluginSettingTab, Setting, TFile, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
+import { ItemView, Notice, Plugin, PluginSettingTab, Setting, TFile, TFolder, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
 import { MotionConfig } from 'motion/react'
 import { createRoot, type Root } from 'react-dom/client'
 import App_ from '../src/App'
@@ -17,7 +17,7 @@ interface Settings {
   /** 다음 주에 바꿀 것을 적으면 회고 노트를 만든다 */
   retroNotes: boolean
 }
-const DEFAULTS: Settings = { folder: 'Task Crafting', retroNotes: true }
+const DEFAULTS: Settings = { folder: 'task-crafting', retroNotes: true }
 
 export default class FlowPlugin extends Plugin {
   settings: Settings = DEFAULTS
@@ -29,10 +29,21 @@ export default class FlowPlugin extends Plugin {
   async onload() {
     const saved = (await this.loadData()) as Partial<Settings> | null
     this.settings = { ...DEFAULTS, ...saved }
-    // 이전 버전(흐름 폴더)에서 쓰던 기록이 있으면 그 폴더를 계속 쓴다
-    if (!saved?.folder && !this.app.vault.getAbstractFileByPath(`${DEFAULTS.folder}/flow.json`) && this.app.vault.getAbstractFileByPath('흐름/flow.json')) {
-      this.settings.folder = '흐름'
-      await this.saveData(this.settings)
+    // 이전 버전의 흐름/flow.json이 있으면 새 폴더로 옮긴다. 옮기지 못하면 그 자리를 그대로 쓴다
+    if (!saved?.folder) {
+      const vault = this.app.vault
+      const old = vault.getAbstractFileByPath('흐름/flow.json')
+      if (old instanceof TFile && !vault.getAbstractFileByPath(`${DEFAULTS.folder}/flow.json`)) {
+        try {
+          if (!vault.getAbstractFileByPath(DEFAULTS.folder)) await vault.createFolder(DEFAULTS.folder)
+          await this.app.fileManager.renameFile(old, `${DEFAULTS.folder}/flow.json`)
+          const oldDir = vault.getAbstractFileByPath('흐름')
+          if (oldDir instanceof TFolder && oldDir.children.length === 0) await this.app.fileManager.trashFile(oldDir)
+        } catch {
+          this.settings.folder = '흐름'
+          await this.saveData(this.settings)
+        }
+      }
     }
     this.repo = new VaultRepo(this.app, `${this.settings.folder}/flow.json`)
     this.store = new BoardStore(this.repo)
@@ -160,7 +171,7 @@ class FlowSettingTab extends PluginSettingTab {
     containerEl.empty()
     new Setting(containerEl)
       .setName('데이터 폴더')
-      .setDesc('규칙과 모든 기록이 이 폴더의 flow.json 한 파일에 저장돼요. 카드 노트는 카드/, 회고 노트는 회고/ 아래에 만들어져요.')
+      .setDesc('규칙과 모든 기록이 이 폴더의 flow.json 한 파일에 저장돼요. 카드 노트는 cards/, 회고 노트는 reviews/ 아래에 만들어져요.')
       .addText((t) =>
         t.setValue(this.plugin.settings.folder).onChange(async (v) => {
           if (v.trim()) await this.plugin.changeFolder(v)
@@ -168,7 +179,7 @@ class FlowSettingTab extends PluginSettingTab {
       )
     new Setting(containerEl)
       .setName('회고 노트 자동으로 쓰기')
-      .setDesc('회고에서 "다음 주에 바꿀 것"을 붙여 두면 그 주 회고가 회고/YYYY-Www.md 노트로 남아요.')
+      .setDesc('회고에서 "다음 주에 바꿀 것"을 붙여 두면 그 주 회고가 reviews/YYYY-Www.md 노트로 남아요.')
       .addToggle((t) =>
         t.setValue(this.plugin.settings.retroNotes).onChange(async (v) => {
           this.plugin.settings.retroNotes = v

@@ -24,9 +24,11 @@ You can bind a hotkey to **Add work** in **Settings → Hotkeys**.
 
 Everything is stored in your vault:
 
-- `Task Crafting/flow.json`: board, rules and history
-- `Task Crafting/카드/`: card notes
-- `Task Crafting/회고/`: weekly review notes
+- `task-crafting/flow.json`: board, rules and history
+- `task-crafting/cards/`: card notes
+- `task-crafting/reviews/`: weekly review notes
+
+The folder can be changed in settings.
 
 ## License
 
