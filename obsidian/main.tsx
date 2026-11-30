@@ -1,0 +1,197 @@
+import { ItemView, Notice, Plugin, PluginSettingTab, Setting, TFile, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
+import { MotionConfig } from 'motion/react'
+import { createRoot, type Root } from 'react-dom/client'
+import App_ from '../src/App'
+import { BoardStore } from '../src/store/boardStore'
+import type { Host } from '../src/host'
+import { AppCtx, type AppApi } from '../src/ui/context'
+import { RulesView } from '../src/ui/RulesView'
+import { VaultRepo } from './vaultRepo'
+import { openCardNote, writeRetroNote } from './notes'
+
+const VIEW = 'flow-board'
+
+interface Settings {
+  /** 흐름 파일이 들어갈 폴더 */
+  folder: string
+  /** 다음 주에 바꿀 것을 적으면 회고 노트를 만든다 */
+  retroNotes: boolean
+}
+const DEFAULTS: Settings = { folder: '흐름', retroNotes: true }
+
+export default class FlowPlugin extends Plugin {
+  settings: Settings = DEFAULTS
+  repo!: VaultRepo
+  store!: BoardStore
+  host!: Host
+  private seenEvents = 0
+
+  async onload() {
+    this.settings = { ...DEFAULTS, ...((await this.loadData()) as Partial<Settings> | null) }
+    this.repo = new VaultRepo(this.app, `${this.settings.folder}/flow.json`)
+    this.store = new BoardStore(this.repo)
+    this.host = {
+      kind: 'obsidian',
+      useHash: false,
+      events: new EventTarget(),
+      openCardNote: (card, store) => openCardNote(this.app, this.settings.folder, card, store),
+    }
+    await this.store.init()
+    this.seenEvents = this.store.get().events.length
+
+    // '다음 주에 바꿀 것'을 남기면 그 주 회고를 노트로 쓴다
+    this.register(
+      this.store.subscribe(() => {
+        const { events } = this.store.get()
+        const fresh = events.slice(this.seenEvents)
+        this.seenEvents = events.length
+        if (!this.settings.retroNotes) return
+        for (const e of fresh)
+          if (e.type === 'reflected')
+            void writeRetroNote(this.app, this.settings.folder, this.store, e.week).then((p) => new Notice(`회고 노트를 남겼어요: ${p}`))
+      }),
+    )
+
+    // 다른 기기에서 흐름 파일이 바뀌면 다시 읽는다
+    this.registerEvent(
+      this.app.vault.on('modify', async (f) => {
+        if (!(f instanceof TFile) || f.path !== this.repo.path) return
+        const now = await this.app.vault.adapter.read(f.path)
+        if (now === this.repo.lastWritten) return
+        this.repo.forget()
+        await this.store.init()
+        this.seenEvents = this.store.get().events.length
+      }),
+    )
+
+    this.registerView(VIEW, (leaf) => new FlowView(leaf, this))
+    this.addRibbonIcon('sticky-note', '흐름 보드 열기', () => void this.openBoard())
+    this.addCommand({ id: 'open-board', name: '보드 열기', callback: () => void this.openBoard() })
+    this.addCommand({
+      id: 'capture',
+      name: '작성하기',
+      hotkeys: [{ modifiers: ['Mod', 'Shift'], key: 'n' }],
+      callback: async () => {
+        await this.openBoard()
+        // 화면이 막 열렸으면 그려질 때까지 잠깐 기다린다
+        window.setTimeout(() => this.host.events.dispatchEvent(new Event('capture')), 60)
+      },
+    })
+    this.addCommand({
+      id: 'retro-note',
+      name: '이번 주 회고 노트 쓰기',
+      callback: async () => {
+        const p = await writeRetroNote(this.app, this.settings.folder, this.store, Date.now())
+        const f = this.app.vault.getAbstractFileByPath(p)
+        if (f instanceof TFile) await this.app.workspace.getLeaf('tab').openFile(f)
+      },
+    })
+    this.addSettingTab(new FlowSettingTab(this.app, this))
+  }
+
+  async onunload() {
+    await this.repo.flush()
+  }
+
+  async openBoard() {
+    const { workspace } = this.app
+    let leaf = workspace.getLeavesOfType(VIEW)[0]
+    if (!leaf) {
+      leaf = workspace.getLeaf('tab')
+      await leaf.setViewState({ type: VIEW, active: true })
+    }
+    workspace.revealLeaf(leaf)
+  }
+
+  async changeFolder(folder: string) {
+    await this.repo.flush()
+    this.settings.folder = normalizePath(folder.trim() || '흐름')
+    await this.saveData(this.settings)
+    new Notice('폴더를 바꿨어요. Obsidian을 다시 열면 새 폴더의 flow.json을 써요.')
+  }
+}
+
+class FlowView extends ItemView {
+  private root: Root | null = null
+  private plugin: FlowPlugin
+  constructor(leaf: WorkspaceLeaf, plugin: FlowPlugin) {
+    super(leaf)
+    this.plugin = plugin
+  }
+  getViewType() {
+    return VIEW
+  }
+  getDisplayText() {
+    return '흐름'
+  }
+  getIcon() {
+    return 'sticky-note'
+  }
+  async onOpen() {
+    this.contentEl.empty()
+    this.contentEl.addClass('flow-view-content')
+    this.root = createRoot(this.contentEl)
+    this.root.render(
+      <MotionConfig reducedMotion="user">
+        <App_ store={this.plugin.store} host={this.plugin.host} />
+      </MotionConfig>,
+    )
+  }
+  async onClose() {
+    this.root?.unmount()
+    this.root = null
+  }
+}
+
+class FlowSettingTab extends PluginSettingTab {
+  private plugin: FlowPlugin
+  private root: Root | null = null
+  constructor(app: App, plugin: FlowPlugin) {
+    super(app, plugin)
+    this.plugin = plugin
+  }
+  display() {
+    const { containerEl } = this
+    containerEl.empty()
+    new Setting(containerEl)
+      .setName('흐름 폴더')
+      .setDesc('규칙과 모든 기록이 이 폴더의 flow.json 한 파일에 저장돼요. 카드 노트는 카드/, 회고 노트는 회고/ 아래에 만들어져요.')
+      .addText((t) =>
+        t.setValue(this.plugin.settings.folder).onChange(async (v) => {
+          if (v.trim()) await this.plugin.changeFolder(v)
+        }),
+      )
+    new Setting(containerEl)
+      .setName('회고 노트 자동으로 쓰기')
+      .setDesc('회고에서 "다음 주에 바꿀 것"을 붙여 두면 그 주 회고가 회고/YYYY-Www.md 노트로 남아요.')
+      .addToggle((t) =>
+        t.setValue(this.plugin.settings.retroNotes).onChange(async (v) => {
+          this.plugin.settings.retroNotes = v
+          await this.plugin.saveData(this.plugin.settings)
+        }),
+      )
+    new Setting(containerEl).setName('내 규칙').setHeading()
+    const host = containerEl.createDiv({ cls: 'flow-settings' })
+    const api: AppApi = {
+      store: this.plugin.store,
+      host: this.plugin.host,
+      toast: (m) => new Notice(m),
+      ask: async () => null,
+      confirm: async (o) => window.confirm(`${o.title}\n\n${o.body}`),
+      openCard: () => {},
+      shakeActive: () => {},
+    }
+    this.root = createRoot(host)
+    this.root.render(
+      <AppCtx.Provider value={api}>
+        <div className="flow">
+          <RulesView />
+        </div>
+      </AppCtx.Provider>,
+    )
+  }
+  hide() {
+    this.root?.unmount()
+    this.root = null
+  }
+}

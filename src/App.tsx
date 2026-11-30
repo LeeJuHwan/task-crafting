@@ -1,0 +1,351 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import { idsByMeaning } from './domain/metrics'
+import { BoardStore, useBoard } from './store/boardStore'
+import type { Host } from './host'
+import { useActions } from './ui/actions'
+import { Board } from './ui/Board'
+import { CardPanel } from './ui/CardPanel'
+import { SparkleBurst } from '@/components/ui/sparkles'
+import { AppCtx, useApp, type AppApi, type AskOptions } from './ui/context'
+import { AskModal, CaptureModal, ConfirmModal, HelpModal } from './ui/Modals'
+import { Review } from './ui/Review'
+import { RulesView } from './ui/RulesView'
+
+type View = 'board' | 'review' | 'metrics' | 'rules'
+const VIEWS: View[] = ['board', 'review', 'metrics', 'rules']
+const viewFromHash = (): View => (location.hash === '#rules' ? 'rules' : location.hash === '#review' ? 'review' : location.hash === '#metrics' ? 'metrics' : 'board')
+
+export default function App({ store, host }: { store: BoardStore; host: Host }) {
+  const snap = useBoard(store)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState<View>(() => (host.useHash ? viewFromHash() : 'board'))
+  const [selected, setSelected] = useState<string | null>(null)
+  const [ask, setAsk] = useState<{ opts: AskOptions; resolve: (v: string | null) => void } | null>(null)
+  const [capture, setCapture] = useState(false)
+  const [help, setHelp] = useState(false)
+  const [toastMsg, setToastMsg] = useState<{ text: string; action?: { label: string; run: () => void } } | null>(null)
+  const [confirmQ, setConfirmQ] = useState<{ o: { title: string; body: string; ok: string; danger?: boolean }; resolve: (v: boolean) => void } | null>(null)
+  const [shaking, setShaking] = useState(false)
+  const toastTimer = useRef<number | undefined>(undefined)
+
+  useEffect(() => {
+    store.init()
+    if (!host.useHash) return
+    const onHash = () => {
+      setView(viewFromHash())
+      setSelected(null)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [store, host])
+
+  /** 보기 바꾸기. 웹은 주소창 #을, Obsidian은 화면 안 상태만 바꾼다 */
+  const go = useCallback(
+    (v: View) => {
+      if (host.useHash) location.hash = '#' + v
+      else {
+        setView(v)
+        setSelected(null)
+      }
+    },
+    [host],
+  )
+
+  // Obsidian에서는 #rules 같은 링크가 주소창을 바꾸지 않게 가로채서 화면 안에서 옮긴다
+  const onLinkClick = (e: React.MouseEvent) => {
+    if (host.useHash) return
+    const a = (e.target as HTMLElement).closest('a[href^="#"]')
+    const v = a?.getAttribute('href')?.slice(1) as View | undefined
+    if (a && v && VIEWS.includes(v)) {
+      e.preventDefault()
+      go(v)
+    }
+  }
+
+  // 바깥(Obsidian 명령)에서 작성하기를 열 수 있다
+  useEffect(() => {
+    const on = () => {
+      go('board')
+      setCapture(true)
+    }
+    host.events.addEventListener('capture', on)
+    return () => host.events.removeEventListener('capture', on)
+  }, [host, go])
+
+  const toast = useCallback((m: string, action?: { label: string; run: () => void }) => {
+    setToastMsg({ text: m, action })
+    clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToastMsg(null), action ? 6000 : 2400)
+  }, [])
+
+  const openCard = useCallback((id: string | null) => {
+    setSelected((prev) => {
+      // 패널을 닫으면 그 카드로 포커스를 돌려준다
+      if (id == null && prev) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-card="${prev}"]`)?.focus())
+      return id
+    })
+  }, [])
+
+  const api: AppApi = useMemo(
+    () => ({
+      store,
+      host,
+      toast,
+      ask: (opts) => new Promise((resolve) => setAsk({ opts, resolve })),
+      confirm: (o) => new Promise((resolve) => setConfirmQ({ o, resolve })),
+      openCard,
+      shakeActive: () => {
+        setShaking(true)
+        setTimeout(() => setShaking(false), 400)
+      },
+    }),
+    [store, host, toast, openCard],
+  )
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || ask || capture || help || confirmQ) return
+      if (e.key === 'Escape' && selected) openCard(null)
+      if (e.key === '?') {
+        e.preventDefault()
+        setHelp(true)
+      }
+      if ((e.key === 'n' || e.key === 'N' || e.key === 'ㅜ' || ((e.metaKey || e.ctrlKey) && e.key === 'k')) && view === 'board') {
+        e.preventDefault()
+        setCapture(true)
+      }
+    }
+    // Obsidian에서는 흐름 화면 안에서 누른 키만 받는다. 노트를 쓰는 중에 n을 눌러도 작성하기가 열리지 않는다
+    const target: EventTarget | null = host.kind === 'obsidian' ? rootRef.current : window
+    target?.addEventListener('keydown', onKey as EventListener)
+    return () => target?.removeEventListener('keydown', onKey as EventListener)
+  }, [ask, capture, view, selected, openCard, help, confirmQ, host])
+
+  useEffect(() => {
+    const on = () => setHelp(true)
+    window.addEventListener('flow:help', on)
+    return () => window.removeEventListener('flow:help', on)
+  }, [])
+
+  if (!snap.ready) return null
+  const hasActive = idsByMeaning(snap.state, snap.config, 'active').length > 0
+
+  return (
+    <AppCtx.Provider value={api}>
+      <div className={`flow ${host.kind === 'obsidian' ? 'is-obsidian' : ''}`} ref={rootRef} tabIndex={-1} onClick={onLinkClick}>
+      <div className="shell">
+        <TopBar view={view} onWrite={() => (view === 'board' ? setCapture(true) : go('board'))} />
+        <main className={`main ${selected && view === 'board' ? 'with-panel' : ''}`}>
+          {view === 'board' ? <Board selected={selected} shaking={shaking} onWrite={() => setCapture(true)} /> : view === 'review' ? <Review mode="retro" /> : view === 'metrics' ? <Review mode="metrics" /> : <RulesView />}
+        </main>
+      </div>
+
+      {selected && view === 'board' && <CardPanel id={selected} />}
+      {capture && <CaptureHost onClose={() => setCapture(false)} defaultMarks={hasActive ? snap.config.marks.filter((m) => m.meaning === 'unplanned').map((m) => m.id).slice(0, 1) : []} />}
+      {ask && (
+        <AskModal
+          opts={ask.opts}
+          onDone={(v) => {
+            ask.resolve(v)
+            setAsk(null)
+          }}
+        />
+      )}
+      {help && <HelpModal onClose={() => setHelp(false)} />}
+      {confirmQ && (
+        <ConfirmModal
+          {...confirmQ.o}
+          onDone={(v) => {
+            confirmQ.resolve(v)
+            setConfirmQ(null)
+          }}
+        />
+      )}
+      <SparkleBurst />
+      <div className={`toast ${toastMsg ? 'show' : ''}`} role="status" aria-live="polite">
+        {toastMsg?.text}
+        {toastMsg?.action && (
+          <button
+            type="button"
+            className="toast-act"
+            onClick={() => {
+              toastMsg.action!.run()
+              setToastMsg(null)
+            }}
+          >
+            {toastMsg.action.label}
+          </button>
+        )}
+      </div>
+      </div>
+    </AppCtx.Provider>
+  )
+}
+
+const TABS: { key: View; label: string }[] = [
+  { key: 'board', label: '보드' },
+  { key: 'review', label: '회고' },
+  { key: 'metrics', label: '지표' },
+]
+const WD = '일월화수목금토'
+
+/** 위쪽 막대. 보드, 회고, 지표 전환은 Aceternity "Animated Tabs"처럼 바탕이 고른 탭으로 미끄러진다 */
+function TopBar({ view, onWrite }: { view: View; onWrite: () => void }) {
+  const { store } = useApp()
+  const { config } = useBoard(store)
+  const d = new Date()
+  return (
+    <header className="topbar">
+      <a className="brand" href="#board" aria-label="흐름, 보드로 가기">
+        <span className="mark" aria-hidden="true" />
+        <span className="brand-t">흐름</span>
+      </a>
+      <nav className="tabs" aria-label="화면">
+        {TABS.map((t) => (
+          <a key={t.key} href={`#${t.key}`} aria-current={view === t.key ? 'page' : undefined}>
+            {view === t.key && <motion.span layoutId="tab-pill" className="tab-pill" transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} />}
+            <span className="tab-t">{t.label}</span>
+          </a>
+        ))}
+      </nav>
+      <span className="date">
+        {d.getMonth() + 1}월 {d.getDate()}일 {WD[d.getDay()]}요일
+      </span>
+      <span className="sp" />
+      <button type="button" className="write-plain" onClick={onWrite}>
+        작성하기 <kbd>N</kbd>
+      </button>
+      <ProfileMenu current={view} limit={config.rules.wipLimit} expanded={false} />
+    </header>
+  )
+}
+
+function ProfileMenu({ current, limit, expanded }: { current: View; limit: number; expanded: boolean }) {
+  const { toast, confirm, store } = useApp()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState(false)
+  const wrap = useRef<HTMLDivElement>(null)
+  const btn = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    wrap.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    const onDown = (e: MouseEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        btn.current?.focus()
+      }
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  return (
+    <div className="me" ref={wrap}>
+      {open && (
+        <div className="menu" role="menu" aria-label="내 설정">
+          <a role="menuitem" href="#rules" aria-current={current === 'rules' ? 'page' : undefined} onClick={() => setOpen(false)}>
+            내 규칙
+            <small>상태, 레인, 스티키 색, 표시, 한도</small>
+          </a>
+          <a
+            role="menuitem"
+            href="#"
+            onClick={(e) => {
+              e.preventDefault()
+              setOpen(false)
+              const blob = new Blob([JSON.stringify(store.exportData(), null, 2)], { type: 'application/json' })
+              const a = document.createElement('a')
+              const d = new Date()
+              a.href = URL.createObjectURL(blob)
+              a.download = `flow-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`
+              a.click()
+              URL.revokeObjectURL(a.href)
+              toast('백업 파일을 내려받았어요')
+            }}
+          >
+            백업 내보내기
+            <small>모든 기록과 규칙을 파일 하나로</small>
+          </a>
+          <a
+            role="menuitem"
+            href="#"
+            onClick={(e) => {
+              e.preventDefault()
+              fileRef.current?.click()
+            }}
+          >
+            백업 불러오기
+            <small>지금 보드를 백업 파일로 바꿔요</small>
+          </a>
+          <a
+            role="menuitem"
+            href="#"
+            onClick={(e) => {
+              e.preventDefault()
+              setOpen(false)
+              window.dispatchEvent(new CustomEvent('flow:help'))
+            }}
+          >
+            단축키 보기
+            <small>?</small>
+          </a>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              setOpen(false)
+              if (!f) return
+              const ok = await confirm({ title: '백업을 불러올까요?', body: `지금 보드의 기록이 ‘${f.name}’의 내용으로 바뀌어요. 지금 상태가 필요하면 먼저 백업을 내보내세요.`, ok: '불러오기', danger: true })
+              if (!ok) return
+              try {
+                await store.importData(JSON.parse(await f.text()))
+                toast('백업을 불러왔어요')
+              } catch (err) {
+                toast(err instanceof Error && err.message.includes('백업') ? err.message : '파일을 읽지 못했어요. 흐름에서 내보낸 JSON 파일인지 확인해 주세요')
+              }
+            }}
+          />
+        </div>
+      )}
+      <button ref={btn} className="me-btn" type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="av" aria-hidden="true">나</span>
+        {expanded && (
+          <span>
+            <span className="n">내 보드</span>
+            <span className="s">진행 한도 {limit}, 이 브라우저에 저장</span>
+          </span>
+        )}
+      </button>
+    </div>
+  )
+}
+
+function CaptureHost({ defaultMarks, onClose }: { defaultMarks: string[]; onClose: () => void }) {
+  const { create } = useActions()
+  const { store } = useApp()
+  const { config } = useBoard(store)
+  return (
+    <CaptureModal
+      colors={config.colors}
+      marks={config.marks}
+      priorities={config.priorities}
+      defaultMarks={defaultMarks}
+      queueName={config.statuses.find((s) => s.meaning === 'queue')?.name ?? '할 일'}
+      onClose={onClose}
+      onSubmit={(titles, colorId, marks, startNow, priorityId) => {
+        onClose()
+        create(titles, colorId, marks, startNow, priorityId)
+      }}
+    />
+  )
+}
