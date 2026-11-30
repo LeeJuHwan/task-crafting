@@ -20,7 +20,7 @@ A sticky-note kanban for Obsidian. Keep work-in-progress under a limit, see what
 2. Run **TaskCrafting: Add work**, or press **N** on the board. Write one task per line.
 3. Drag stickies between columns. Click a sticky to edit it.
 4. Set your columns, WIP limit, lanes, colors and priority levels in **Settings → TaskCrafting**.
-5. Check **회고** (Review) and **지표** (Metrics) at the end of the week.
+5. At the end of the week, run **TaskCrafting: Open weekly review** and **TaskCrafting: Open stats**.
 
 You can bind a hotkey to **Add work** in **Settings → Hotkeys**.
 

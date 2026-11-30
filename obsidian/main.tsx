@@ -93,7 +93,7 @@ export default class FlowPlugin extends Plugin {
     this.addRibbonIcon(ICON, 'Open board', () => void this.openBoard())
     this.addCommand({ id: 'open-board', name: 'Open board', callback: () => void this.openView('board') })
     this.addCommand({ id: 'open-review', name: 'Open weekly review', callback: () => void this.openView('review') })
-    this.addCommand({ id: 'open-metrics', name: 'Open metrics', callback: () => void this.openView('metrics') })
+    this.addCommand({ id: 'open-stats', name: 'Open stats', callback: () => void this.openView('metrics') })
     this.addCommand({
       id: 'capture',
       name: 'Add work',
@@ -110,26 +110,6 @@ export default class FlowPlugin extends Plugin {
         const p = await writeRetroNote(this.app, this.settings.folder, this.store, Date.now())
         const f = this.app.vault.getAbstractFileByPath(p)
         if (f instanceof TFile) await this.app.workspace.getLeaf('tab').openFile(f)
-      },
-    })
-    this.addCommand({
-      id: 'import-backup',
-      name: 'Import backup file',
-      callback: () => {
-        // 웹 버전에서 내보낸 백업(JSON)으로 보드 전체를 바꾼다
-        const input = activeDocument.body.createEl('input', { type: 'file', attr: { accept: 'application/json,.json' } })
-        input.hide()
-        input.addEventListener('change', () => {
-          const f = input.files?.[0]
-          input.remove()
-          if (!f) return
-          void f
-            .text()
-            .then((t) => this.store.importData(JSON.parse(t)))
-            .then(() => new Notice('백업을 불러왔어요'))
-            .catch(() => new Notice('백업 파일이 맞는지 확인해 주세요'))
-        })
-        input.click()
       },
     })
     this.addSettingTab(new FlowSettingTab(this.app, this))
