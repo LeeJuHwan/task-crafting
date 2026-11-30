@@ -21,14 +21,23 @@ export class VaultRepo implements Repo {
   /** 마지막으로 직접 쓴 내용. 파일이 바뀌었다는 알림이 와도 이것과 같으면 내가 쓴 것이다 */
   lastWritten = ''
   private app: App
-  readonly path: string
+  path: string
+  /** Obsidian이 볼트 파일 목록을 다 읽기 전에는 파일을 찾을 수 없어서, 그때까지 기다린다 */
+  private ready: Promise<void>
 
-  constructor(app: App, path: string) {
+  constructor(app: App, path: string, ready: Promise<void>) {
     this.app = app
     this.path = normalizePath(path)
+    this.ready = ready
+  }
+
+  setPath(path: string) {
+    this.path = normalizePath(path)
+    this.data = null
   }
 
   private async load(): Promise<FileData> {
+    await this.ready
     if (this.data) return this.data
     const vault = this.app.vault
     const file = vault.getAbstractFileByPath(this.path)

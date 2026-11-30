@@ -1,4 +1,4 @@
-import { ItemView, Notice, Plugin, PluginSettingTab, Setting, TFile, TFolder, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
+import { ItemView, Notice, Plugin, PluginSettingTab, Setting, TFile, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
 import { MotionConfig } from 'motion/react'
 import { createRoot, type Root } from 'react-dom/client'
 import App_ from '../src/App'
@@ -29,23 +29,9 @@ export default class FlowPlugin extends Plugin {
   async onload() {
     const saved = (await this.loadData()) as Partial<Settings> | null
     this.settings = { ...DEFAULTS, ...saved }
-    // 이전 버전의 흐름/flow.json이 있으면 새 폴더로 옮긴다. 옮기지 못하면 그 자리를 그대로 쓴다
-    if (!saved?.folder) {
-      const vault = this.app.vault
-      const old = vault.getAbstractFileByPath('흐름/flow.json')
-      if (old instanceof TFile && !vault.getAbstractFileByPath(`${DEFAULTS.folder}/flow.json`)) {
-        try {
-          if (!vault.getAbstractFileByPath(DEFAULTS.folder)) await vault.createFolder(DEFAULTS.folder)
-          await this.app.fileManager.renameFile(old, `${DEFAULTS.folder}/flow.json`)
-          const oldDir = vault.getAbstractFileByPath('흐름')
-          if (oldDir instanceof TFolder && oldDir.children.length === 0) await this.app.fileManager.trashFile(oldDir)
-        } catch {
-          this.settings.folder = '흐름'
-          await this.saveData(this.settings)
-        }
-      }
-    }
-    this.repo = new VaultRepo(this.app, `${this.settings.folder}/flow.json`)
+    let markReady: () => void = () => {}
+    const ready = new Promise<void>((r) => (markReady = r))
+    this.repo = new VaultRepo(this.app, `${this.settings.folder}/flow.json`, ready)
     this.store = new BoardStore(this.repo)
     this.host = {
       kind: 'obsidian',
@@ -53,33 +39,40 @@ export default class FlowPlugin extends Plugin {
       events: new EventTarget(),
       openCardNote: (card, store) => openCardNote(this.app, this.settings.folder, card, store),
     }
-    await this.store.init()
-    this.seenEvents = this.store.get().events.length
 
-    // '다음 주에 바꿀 것'을 남기면 그 주 회고를 노트로 쓴다
-    this.register(
-      this.store.subscribe(() => {
-        const { events } = this.store.get()
-        const fresh = events.slice(this.seenEvents)
-        this.seenEvents = events.length
-        if (!this.settings.retroNotes) return
-        for (const e of fresh)
-          if (e.type === 'reflected')
-            void writeRetroNote(this.app, this.settings.folder, this.store, e.week).then((p) => new Notice(`회고 노트를 남겼어요: ${p}`))
-      }),
-    )
+    // 볼트를 다 읽은 뒤에 기록을 불러온다. 그 전에는 파일이 없는 것처럼 보인다
+    this.app.workspace.onLayoutReady(async () => {
+      await this.migrate(!saved?.folder)
+      this.repo.setPath(`${this.settings.folder}/flow.json`)
+      markReady()
+      await this.store.init()
+      this.seenEvents = this.store.get().events.length
 
-    // 다른 기기에서 흐름 파일이 바뀌면 다시 읽는다
-    this.registerEvent(
-      this.app.vault.on('modify', async (f) => {
-        if (!(f instanceof TFile) || f.path !== this.repo.path) return
-        const now = await this.app.vault.read(f)
-        if (now === this.repo.lastWritten) return
-        this.repo.forget()
-        await this.store.init()
-        this.seenEvents = this.store.get().events.length
-      }),
-    )
+      // '다음 주에 바꿀 것'을 남기면 그 주 회고를 노트로 쓴다
+      this.register(
+        this.store.subscribe(() => {
+          const { events } = this.store.get()
+          const fresh = events.slice(this.seenEvents)
+          this.seenEvents = events.length
+          if (!this.settings.retroNotes) return
+          for (const e of fresh)
+            if (e.type === 'reflected')
+              void writeRetroNote(this.app, this.settings.folder, this.store, e.week).then((p) => new Notice(`회고 노트를 남겼어요: ${p}`))
+        }),
+      )
+
+      // 다른 기기에서 기록 파일이 바뀌면 다시 읽는다
+      this.registerEvent(
+        this.app.vault.on('modify', async (f) => {
+          if (!(f instanceof TFile) || f.path !== this.repo.path) return
+          const now = await this.app.vault.read(f)
+          if (now === this.repo.lastWritten) return
+          this.repo.forget()
+          await this.store.init()
+          this.seenEvents = this.store.get().events.length
+        }),
+      )
+    })
 
     this.registerView(VIEW, (leaf) => new FlowView(leaf, this))
     this.addRibbonIcon('sticky-note', 'Open Task Crafting board', () => void this.openBoard())
@@ -103,6 +96,17 @@ export default class FlowPlugin extends Plugin {
       },
     })
     this.addSettingTab(new FlowSettingTab(this.app, this))
+  }
+
+  /** 이전 버전이 쓰던 흐름/flow.json이 있으면 파일을 옮기지 않고 그 폴더를 계속 쓴다 */
+  private async migrate(useDefault: boolean) {
+    if (!useDefault) return
+    const vault = this.app.vault
+    if (vault.getAbstractFileByPath(`${DEFAULTS.folder}/flow.json`)) return
+    if (vault.getAbstractFileByPath('흐름/flow.json') instanceof TFile) {
+      this.settings.folder = '흐름'
+      await this.saveData(this.settings)
+    }
   }
 
   async onunload() {
