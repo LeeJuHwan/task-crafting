@@ -17,7 +17,9 @@ interface Settings {
   /** 다음 주에 바꿀 것을 적으면 회고 노트를 만든다 */
   retroNotes: boolean
 }
-const DEFAULTS: Settings = { folder: 'task-crafting', retroNotes: true }
+const DEFAULTS: Settings = { folder: 'TaskCrafting', retroNotes: true }
+/** 예전 버전이 쓰던 기본 폴더. 거기에 기록이 있으면 옮기지 않고 그대로 쓴다 */
+const LEGACY_FOLDERS = ['task-crafting', '흐름']
 
 export default class FlowPlugin extends Plugin {
   settings: Settings = DEFAULTS
@@ -105,13 +107,14 @@ export default class FlowPlugin extends Plugin {
     this.addSettingTab(new FlowSettingTab(this.app, this))
   }
 
-  /** 이전 버전이 쓰던 흐름/flow.json이 있으면 파일을 옮기지 않고 그 폴더를 계속 쓴다 */
+  /** 예전 기본 폴더에 기록이 있으면 파일을 옮기지 않고 그 폴더를 계속 쓴다 */
   private async migrate(useDefault: boolean) {
     if (!useDefault) return
     const vault = this.app.vault
     if (vault.getAbstractFileByPath(`${DEFAULTS.folder}/flow.json`)) return
-    if (vault.getAbstractFileByPath('흐름/flow.json') instanceof TFile) {
-      this.settings.folder = '흐름'
+    const legacy = LEGACY_FOLDERS.find((f) => vault.getAbstractFileByPath(`${f}/flow.json`) instanceof TFile)
+    if (legacy) {
+      this.settings.folder = legacy
       await this.saveData(this.settings)
     }
   }
@@ -149,7 +152,7 @@ class FlowView extends ItemView {
     return VIEW
   }
   getDisplayText() {
-    return 'Task crafting'
+    return 'TaskCrafting'
   }
   getIcon() {
     return 'sticky-note'

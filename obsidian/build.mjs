@@ -1,4 +1,4 @@
-// Task crafting 플러그인 빌드: main.js, styles.css를 저장소 맨 위에 만들고 manifest.json을 맞춘다.
+// TaskCrafting 플러그인 빌드: main.js, styles.css를 저장소 맨 위에 만들고 manifest.json을 맞춘다.
 // node obsidian/build.mjs [설치할 볼트 경로]
 import { build } from 'esbuild'
 import { cpSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
