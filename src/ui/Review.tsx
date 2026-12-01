@@ -6,7 +6,7 @@ import type { BoardState } from '../domain/reduce'
 import { weekReport, type WeekReport } from '../domain/weekly'
 import { effOf, fmtHours, timeReport, type TimeReport } from '../domain/tracking'
 import { useBoard } from '../store/boardStore'
-import { ALL, scoped, validScope } from '../domain/scope'
+import { ALL, groupOfLane, scoped, validScope } from '../domain/scope'
 import { useApp } from './context'
 import { DoneCheck } from './Badges'
 import { useActions } from './actions'
@@ -84,27 +84,32 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
   }
   const src = scoped({ events: snap.events, state: snap.state, config: snap.config }, scope)
   const liveLanes = snap.config.lanes.filter((l) => !l.archived)
+  const groups = snap.config.groups ?? []
+  const laneId = scope.startsWith('lane:') ? scope.slice(5) : null
+  const groupId = laneId ? groupOfLane(snap.config, laneId) ?? ALL : scope
+  const shownLanes = groupId === ALL ? liveLanes : liveLanes.filter((l) => groupOfLane(snap.config, l.id) === groupId)
   const scopeSel =
     liveLanes.length > 0 ? (
-      <select className="scope-sel" value={scope} onChange={(e) => pickScope(e.target.value)} aria-label="볼 범위">
-        <option value={ALL}>전체</option>
-        {(snap.config.groups ?? []).length > 0 && (
-          <optgroup label="그룹">
-            {(snap.config.groups ?? []).map((g) => (
-              <option key={g.id} value={g.id}>
+      <div className="scope-bar">
+        {groups.length > 0 && (
+          <span className="scope-tabs" role="tablist" aria-label="그룹">
+            {[{ id: ALL, name: '전체' }, ...groups].map((g) => (
+              <button key={g.id} type="button" role="tab" aria-selected={groupId === g.id} onClick={() => pickScope(g.id)}>
                 {g.name}
-              </option>
+              </button>
             ))}
-          </optgroup>
+          </span>
         )}
-        <optgroup label="레인">
-          {liveLanes.map((l) => (
-            <option key={l.id} value={'lane:' + l.id}>
-              {l.name}
-            </option>
-          ))}
-        </optgroup>
-      </select>
+        {shownLanes.length > 1 && (
+          <span className="scope-lanes" role="group" aria-label="레인">
+            {shownLanes.map((l) => (
+              <button key={l.id} type="button" aria-pressed={laneId === l.id} onClick={() => pickScope(laneId === l.id ? groupId : 'lane:' + l.id)}>
+                {l.name}
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
     ) : null
 
   const thisWeek = weekStart(now)

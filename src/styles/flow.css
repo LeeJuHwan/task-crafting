@@ -898,4 +898,9 @@
 .flow .lane-band.is-hidden .lane-head { height: 26px; background: transparent; box-shadow: inset 0 0 0 1px var(--f-line); }
 .flow .lane-band.is-hidden .lane-name { font-weight: 700; color: var(--f-ink3); }
 @media (hover: none) { .flow .lane-eye { opacity: 1; } }
-.flow .scope-sel { height: 34px; padding: 0 28px 0 12px; border-radius: 10px; background-color: var(--f-well); box-shadow: inset 0 0 0 1px var(--f-line); font-size: var(--fs-s); font-weight: 700; color: var(--f-ink); }
+.flow .scope-bar { order: 10; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.flow .scope-bar .scope-tabs { margin: 0; }
+.flow .scope-lanes { display: flex; flex-wrap: wrap; gap: 6px; }
+.flow .scope-lanes button { padding: 5px 11px; border-radius: 999px; font-size: var(--fs-s); font-weight: 700; color: var(--f-ink3); box-shadow: inset 0 0 0 1px var(--f-line); }
+.flow .scope-lanes button:hover { color: var(--f-ink); }
+.flow .scope-lanes button[aria-pressed='true'] { background: var(--f-ink); color: var(--f-bg, #111); box-shadow: none; }
