@@ -1,4 +1,4 @@
-import { addIcon, ItemView, Notice, Plugin, PluginSettingTab, Setting, TFile, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
+import { addIcon, ItemView, Notice, Plugin, PluginSettingTab, Scope, Setting, TFile, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
 import { MotionConfig } from 'motion/react'
 import { createRoot, type Root } from 'react-dom/client'
 import App_ from '../src/App'
@@ -151,6 +151,8 @@ class FlowView extends ItemView {
   constructor(leaf: WorkspaceLeaf, plugin: FlowPlugin) {
     super(leaf)
     this.plugin = plugin
+    this.scope = new Scope(this.app.scope)
+    this.scope.register([], 'Escape', () => true)
   }
   getViewType() {
     return VIEW
@@ -166,9 +168,6 @@ class FlowView extends ItemView {
     this.contentEl.addClass('flow-view-content')
     this.root = createRoot(this.contentEl)
     this.registerDomEvent(this.contentEl, 'mouseover', (e) => e.stopPropagation())
-    this.registerDomEvent(this.contentEl, 'keydown', (e) => {
-      if (e.key === 'Escape') e.stopPropagation()
-    })
     this.root.render(
       <MotionConfig reducedMotion="user">
         <App_ store={this.plugin.store} host={this.plugin.host} />
