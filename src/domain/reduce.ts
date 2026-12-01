@@ -91,6 +91,11 @@ export function apply(state: BoardState, e: WorkEvent): void {
       if (c) c.interrupts += 1
       break
     }
+    case 'interruptRemoved': {
+      const c = state.cards[e.id]
+      if (c) c.interrupts = Math.max(0, c.interrupts - 1)
+      break
+    }
     case 'deleted': {
       const c = state.cards[e.id]
       if (!c) break

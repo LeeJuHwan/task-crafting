@@ -39,6 +39,8 @@ function describe(e: WorkEvent, config: Config): { text: string; reason?: string
       return { text: '되살림' }
     case 'interrupted':
       return { text: `홀딩${e.reason ? `: ${e.reason}` : ''}` }
+    case 'interruptRemoved':
+      return { text: '홀딩 기록 지움' }
     case 'interruptNoted':
       return { text: `홀딩 사유: ${e.reason || '없음'}${e.minutes ? `, ${fmtMinutes(e.minutes)}` : ''}` }
     case 'reflected':
@@ -52,7 +54,7 @@ function describe(e: WorkEvent, config: Config): { text: string; reason?: string
 export function CardPanel({ id }: { id: string }) {
   const { store, openCard, toast, host } = useApp()
   const { state, config, events } = useBoard(store)
-  const { move, hold, noteHold } = useActions()
+  const { move, hold, noteHold, removeHold } = useActions()
   const c = state.cards[id]
   const [draft, setDraft] = useState({ title: '', waitingOn: '', blocking: '', note: '', ref: '' })
   const [confirmDel, setConfirmDel] = useState(false)
@@ -311,6 +313,9 @@ export function CardPanel({ id }: { id: string }) {
                       </span>
                       <button type="button" className="link-btn" onClick={() => void noteHold(id, h.at)}>
                         {h.reason || h.minutes ? '고치기' : '사유 적기'}
+                      </button>
+                      <button type="button" className="x sm" aria-label={`${fmtDateTime(h.at)} 홀딩 지우기`} title="이 홀딩 지우기" onClick={() => void removeHold(id, h.at)}>
+                        ×
                       </button>
                     </li>
                   ))}

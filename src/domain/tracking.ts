@@ -22,6 +22,11 @@ export function holdsOf(events: WorkEvent[]): Hold[] {
       if (!h) continue
       if (e.reason !== undefined) h.reason = e.reason.trim()
       if (e.minutes !== undefined) h.minutes = e.minutes || null
+    } else if (e.type === 'interruptRemoved') {
+      const h = byKey.get(`${e.id}:${e.of}`)
+      if (!h) continue
+      byKey.delete(`${e.id}:${e.of}`)
+      list.splice(list.indexOf(h), 1)
     }
   }
   return list

@@ -148,5 +148,10 @@ export function useActions() {
     toast(`${eul(`‘${state.cards[r.swap]?.title ?? ''}’`)} 할 일로 돌렸어요`)
   }
 
-  return { move, create, writeInto, hold, noteHold, tidy }
+  async function removeHold(id: string, of: number) {
+    await store.dispatch({ type: 'interruptRemoved', id, of })
+    toast('홀딩을 지웠어요')
+  }
+
+  return { move, create, writeInto, hold, noteHold, removeHold, tidy }
 }
