@@ -27,7 +27,7 @@ export function RulesView() {
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(config)
   const missing = REQUIRED.filter((m) => !draft.statuses.some((s) => s.meaning === m))
-  const blank = draft.statuses.some((s) => !s.name.trim()) || draft.colors.some((c) => !c.name.trim()) || draft.marks.some((m) => !m.name.trim()) || draft.lanes.some((l) => !l.name.trim()) || draft.priorities.some((x) => !x.name.trim())
+  const blank = draft.statuses.some((s) => !s.name.trim()) || draft.colors.some((c) => !c.name.trim()) || draft.marks.some((m) => !m.name.trim()) || draft.lanes.some((l) => !l.name.trim()) || (draft.groups ?? []).some((g) => !g.name.trim()) || draft.priorities.some((x) => !x.name.trim())
   const updLane = (i: number, p: Partial<Lane>) => setDraft({ ...draft, lanes: draft.lanes.map((l, j) => (j === i ? { ...l, ...p } : l)) })
   const swapLane = (i: number, d: number) => {
     const a = [...draft.lanes]
@@ -146,10 +146,45 @@ export function RulesView() {
       </section>
 
       <section className="card-sec">
+        <h2>레인 그룹</h2>
+        <div className="st-rows">
+          {(draft.groups ?? []).map((g, i) => (
+            <div className="gr-row" key={g.id}>
+              <input className="inp" value={g.name} onChange={(e) => setDraft({ ...draft, groups: (draft.groups ?? []).map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} aria-label="그룹 이름" />
+              <span className="gr-k">진행 한도</span>
+              <Stepper value={g.wipLimit} min={1} max={9} onChange={(v) => setDraft({ ...draft, groups: (draft.groups ?? []).map((x, j) => (j === i ? { ...x, wipLimit: v } : x)) })} />
+              <span className="cnt">레인 {draft.lanes.filter((l) => !l.archived && (l.groupId ?? draft.groups?.[0]?.id) === g.id).length}</span>
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => {
+                  const groups = (draft.groups ?? []).filter((_, j) => j !== i)
+                  setDraft({ ...draft, groups, lanes: draft.lanes.map((l) => (l.groupId === g.id ? { ...l, groupId: undefined } : l)) })
+                }}
+              >
+                지우기
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            const groups = draft.groups ?? []
+            const next = groups.length ? [...groups, { id: 'g-' + uid(), name: '', wipLimit: 1 }] : [{ id: 'g-' + uid(), name: '업무', wipLimit: draft.rules.wipLimit }, { id: 'g-' + uid(), name: '', wipLimit: 1 }]
+            setDraft({ ...draft, groups: next })
+          }}
+        >
+          + 그룹 추가
+        </button>
+      </section>
+
+      <section className="card-sec">
         <h2>가로 레인</h2>
         <div className="st-rows">
           {draft.lanes.map((l, i) => l.archived ? null : (
-            <div className="ln-row" key={l.id}>
+            <div className={`ln-row ${(draft.groups ?? []).length ? 'with-group' : ''}`} key={l.id}>
               <div className="ord">
                 <button type="button" onClick={() => swapLane(i, -1)} aria-label="위로">
                   ↑
@@ -159,6 +194,15 @@ export function RulesView() {
                 </button>
               </div>
               <input className="inp" value={l.name} onChange={(e) => updLane(i, { name: e.target.value })} aria-label="레인 이름" />
+              {(draft.groups ?? []).length > 0 && (
+                <select className="inp" value={l.groupId && draft.groups?.some((g) => g.id === l.groupId) ? l.groupId : (draft.groups?.[0]?.id ?? '')} onChange={(e) => updLane(i, { groupId: e.target.value })} aria-label="그룹">
+                  {(draft.groups ?? []).map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name || '이름 없음'}
+                    </option>
+                  ))}
+                </select>
+              )}
               <span className="cnt">{laneUse(l.id)}장</span>
               <button type="button" className="btn sm" disabled={!config.lanes.some((x) => x.id === l.id)} onClick={() => (openIn(l.id).length ? setArchiving(l) : void archive(l, '__keep'))}>
                 보관
@@ -339,10 +383,10 @@ export function RulesView() {
 
       <section className="card-sec">
         <h2>한도와 기준</h2>
-        <div className="rule-line">
+        {!(draft.groups ?? []).length && <div className="rule-line">
           <span>진행 한도</span>
           <Stepper value={draft.rules.wipLimit} min={1} max={9} onChange={(v) => setDraft({ ...draft, rules: { ...draft.rules, wipLimit: v } })} />
-        </div>
+        </div>}
         <div className="rule-line">
           <span>리마인드 기준</span>
           <Stepper value={draft.rules.remindAfterDays} min={1} max={30} suffix="일" onChange={(v) => setDraft({ ...draft, rules: { ...draft.rules, remindAfterDays: v } })} />

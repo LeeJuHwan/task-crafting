@@ -884,3 +884,18 @@
 .flow .memo-sugg { position: absolute; z-index: 20; left: 8px; right: 8px; top: calc(100% + 4px); max-height: 240px; overflow-y: auto; padding: 4px; border-radius: 10px; background: var(--f-raise); box-shadow: 0 0 0 1px var(--f-line2), 0 18px 36px -12px rgba(0, 0, 0, 0.8); }
 .flow .memo-sugg li { padding: 7px 10px; border-radius: 7px; font-size: var(--fs-s); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flow .memo-sugg li[aria-selected='true'], .flow .memo-sugg li:hover { background: var(--f-well); }
+.flow .gr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 56px 64px; align-items: center; gap: var(--sp-3); }
+.flow .gr-k { font-size: var(--fs-xs); font-weight: 700; color: var(--f-ink3); white-space: nowrap; }
+.flow .ln-row.with-group { grid-template-columns: 64px minmax(0, 1fr) 120px 56px 64px 64px; }
+.flow .scope-tabs { display: inline-flex; gap: 2px; margin-inline-end: 6px; padding: 3px; border-radius: 10px; background: var(--f-well); box-shadow: inset 0 0 0 1px var(--f-line); }
+.flow .scope-tabs button { padding: 5px 12px; border-radius: 7px; font-size: var(--fs-s); font-weight: 700; color: var(--f-ink3); }
+.flow .scope-tabs button:hover { color: var(--f-ink); }
+.flow .scope-tabs button[aria-selected='true'] { background: var(--f-raise); color: var(--f-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.flow .lane-eye { display: grid; place-items: center; width: 22px; height: 22px; margin-inline-start: -2px; border-radius: 6px; color: var(--f-ink3); opacity: 0; }
+.flow .lane-band:hover .lane-eye, .flow .lane-eye:focus-visible, .flow .lane-band.is-hidden .lane-eye { opacity: 1; }
+.flow .lane-eye:hover { background: var(--f-well); color: var(--f-ink); }
+.flow .lane-band.is-hidden { padding-block: 10px 6px; }
+.flow .lane-band.is-hidden .lane-head { height: 26px; background: transparent; box-shadow: inset 0 0 0 1px var(--f-line); }
+.flow .lane-band.is-hidden .lane-name { font-weight: 700; color: var(--f-ink3); }
+@media (hover: none) { .flow .lane-eye { opacity: 1; } }
+.flow .scope-sel { height: 34px; padding: 0 28px 0 12px; border-radius: 10px; background-color: var(--f-well); box-shadow: inset 0 0 0 1px var(--f-line); font-size: var(--fs-s); font-weight: 700; color: var(--f-ink); }

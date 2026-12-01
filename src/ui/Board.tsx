@@ -16,6 +16,7 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { expediteIds, meaningOf, parentIds, thieves, wipIds, type ThiefKey } from '../domain/metrics'
+import { ALL, scoped, validScope } from '../domain/scope'
 import { daysSince, fmtDate, weekStart } from '../domain/time'
 import { PAPER, type Card, type Mark, type Status, type StickyColor } from '../domain/types'
 import { childProgress, colorOf, dependents, overdue, pendingAfter } from '../domain/marks'
@@ -27,7 +28,7 @@ import { useApp } from './context'
 import { Sticky, StickyView, WritingSticky, type StickyInfo } from './Sticky'
 import { Dialog } from './Modals'
 import { motion } from 'motion/react'
-import { IconAlertTriangle, IconArrowsSort, IconBolt, IconHourglass, IconLink, IconStack2 } from '@tabler/icons-react'
+import { IconAlertTriangle, IconArrowsSort, IconBolt, IconEye, IconEyeOff, IconHourglass, IconLink, IconStack2 } from '@tabler/icons-react'
 
 interface Draft {
   statusId: string
@@ -64,10 +65,32 @@ const collide: CollisionDetection = (args) => {
 
 export function Board({ selected, shaking }: { selected: string | null; shaking: boolean }) {
   const { store, openCard } = useApp()
-  const { config, state, events } = useBoard(store)
+  const full = useBoard(store)
   const { move, writeInto, hold, tidy } = useActions()
   const [dragId, setDragId] = useState<string | null>(null)
   const { prefs } = useApp().host
+  const [scopePref, setScopePref] = useState(() => prefs.get('flow:scope'))
+  const scope = validScope(full.config, scopePref)
+  const pickScope = (v: string) => {
+    prefs.set('flow:scope', v)
+    setScopePref(v)
+  }
+  const { config, state, events } = scoped(full, scope)
+  const groups = full.config.groups ?? []
+  const [hiddenLanes, setHiddenLanes] = useState<string[]>(() => {
+    try {
+      const v: unknown = JSON.parse(prefs.get('flow:hidden-lanes') ?? '[]')
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+    } catch {
+      return []
+    }
+  })
+  const toggleLane = (id: string) =>
+    setHiddenLanes((v) => {
+      const next = v.includes(id) ? v.filter((x) => x !== id) : [...v, id]
+      prefs.set('flow:hidden-lanes', JSON.stringify(next))
+      return next
+    })
   const [drawer, setDrawer] = useState(() => prefs.get('flow:backlog') === 'open')
   const toggleBacklog = () =>
     setDrawer((v) => {
@@ -276,6 +299,15 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
       )}
 
       <section className="thieves">
+        {groups.length > 0 && (
+          <span className="scope-tabs" role="tablist" aria-label="그룹">
+            {[{ id: ALL, name: '전체' }, ...groups].map((g) => (
+              <button key={g.id} type="button" role="tab" aria-selected={scope === g.id} onClick={() => pickScope(g.id)}>
+                {g.name}
+              </button>
+            ))}
+          </span>
+        )}
         {list.map((t) => {
           const Icon = THIEF_ICON[t.key]
           return (
@@ -340,7 +372,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
           className={`surface ${lanes.length ? 'has-lanes' : ''} ${showRelated || focused ? 'focusing' : ''}`}
           style={{
             gridTemplateColumns: cols.map((c) => c.track).join(' '),
-            gridTemplateRows: `repeat(${rowCount}, auto)`,
+            gridTemplateRows: `repeat(${rowCount - 1}, auto) minmax(0, 1fr)`,
           }}
         >
           {cols.map((c, i) => (
@@ -384,7 +416,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
                   <span className="n">{lim != null ? `${count}/${lim}` : st.meaning === 'done' ? `이번 주 ${n}` : n}</span>
 
                   {over && lim != null ? (
-                    <button type="button" className={`load-risk lv-${loadLevel(count, lim)}`} onClick={() => void tidy(st.id)} title="할 일로 돌릴 일 고르기">
+                    <button type="button" className={`load-risk lv-${loadLevel(count, lim)}`} onClick={() => void tidy(st.id, scope)} title="할 일로 돌릴 일 고르기">
                       <IconAlertTriangle size={13} stroke={2.4} aria-hidden="true" />
                       {LOAD_LABEL[loadLevel(count, lim)]} +{count - lim}
                     </button>
@@ -422,21 +454,27 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
             const cellRow = lanes.length ? 3 + k * 2 : 2
             const laneTotal = main.reduce((n, st) => n + inRow(visible(st), row.id).length, 0) + (drawer ? parked.reduce((n, st) => n + inRow(colIds(st.id), row.id).length, 0) : 0)
             const slim = lanes.length > 0 && laneTotal === 0
+            const hidden = row.id != null && hiddenLanes.includes(row.id)
             return (
               <Fragment key={row.id ?? 'none'}>
                 {lanes.length > 0 && (
-                  <div className={`lane-band ${row.id == null ? 'stray' : ''} ${slim ? 'slim' : ''}`} style={{ gridColumn: `${drawer || !parked.length ? 1 : 2} / -1`, gridRow: bandRow }}>
+                  <div className={`lane-band ${row.id == null ? 'stray' : ''} ${slim ? 'slim' : ''} ${hidden ? 'is-hidden' : ''}`} style={{ gridColumn: `${drawer || !parked.length ? 1 : 2} / -1`, gridRow: bandRow }}>
                     <span className="lane-head">
                       <span className="lane-name">{row.name}</span>
                       <small className="lane-n">{laneTotal}</small>
+                      {row.id != null && (
+                        <button type="button" className="lane-eye" onClick={() => toggleLane(row.id as string)} aria-label={hidden ? `${row.name} 보이기` : `${row.name} 숨기기`} title={hidden ? '보이기' : '숨기기'}>
+                          {hidden ? <IconEyeOff size={14} stroke={2} /> : <IconEye size={14} stroke={2} />}
+                        </button>
+                      )}
                     </span>
-                    <EpicChips parents={openParents.filter((p) => (row.id == null ? !laneKnown.has(p.laneId ?? '') : p.laneId === row.id))} selected={selected} onOpen={(id) => {
+                    {!hidden && <EpicChips parents={openParents.filter((p) => (row.id == null ? !laneKnown.has(p.laneId ?? '') : p.laneId === row.id))} selected={selected} onOpen={(id) => {
             setFocus(null)
             openCard(selected === id ? null : id)
-          }} />
+          }} />}
                   </div>
                 )}
-                {parked.length > 0 &&
+                {!hidden && parked.length > 0 &&
                   drawer &&
                   parked.map((st, i) => (
                     <Cell
@@ -453,7 +491,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
                     />
                   ))}
                 {main.map((st, j) =>
-                  isFolded(st) ? null : (
+                  hidden || isFolded(st) ? null : (
                     <Cell
                       key={st.id + (row.id ?? '')}
                       style={{ gridColumn: mainStart + j + 1, gridRow: cellRow }}

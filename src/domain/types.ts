@@ -47,9 +47,16 @@ export interface Status {
   limit?: number
 }
 
+export interface LaneGroup {
+  id: string
+  name: string
+  wipLimit: number
+}
+
 export interface Lane {
   id: string
   name: string
+  groupId?: string
   archived?: boolean
   archivedAt?: number
 }
@@ -81,6 +88,7 @@ export interface Config {
   colors: StickyColor[]
   marks: Mark[]
   lanes: Lane[]
+  groups?: LaneGroup[]
   priorities: Priority[]
 }
 

@@ -6,6 +6,7 @@ import type { BoardState } from '../domain/reduce'
 import { weekReport, type WeekReport } from '../domain/weekly'
 import { effOf, fmtHours, timeReport, type TimeReport } from '../domain/tracking'
 import { useBoard } from '../store/boardStore'
+import { ALL, scoped, validScope } from '../domain/scope'
 import { useApp } from './context'
 import { DoneCheck } from './Badges'
 import { useActions } from './actions'
@@ -75,7 +76,36 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
   const [dayOff, setDayOff] = useState(0)
   const now = Date.now()
 
-  const src = { events: snap.events, state: snap.state, config: snap.config }
+  const [scopePref, setScopePref] = useState(() => host.prefs.get('flow:review-scope'))
+  const scope = validScope(snap.config, scopePref)
+  const pickScope = (v: string) => {
+    host.prefs.set('flow:review-scope', v)
+    setScopePref(v)
+  }
+  const src = scoped({ events: snap.events, state: snap.state, config: snap.config }, scope)
+  const liveLanes = snap.config.lanes.filter((l) => !l.archived)
+  const scopeSel =
+    liveLanes.length > 0 ? (
+      <select className="scope-sel" value={scope} onChange={(e) => pickScope(e.target.value)} aria-label="볼 범위">
+        <option value={ALL}>전체</option>
+        {(snap.config.groups ?? []).length > 0 && (
+          <optgroup label="그룹">
+            {(snap.config.groups ?? []).map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        <optgroup label="레인">
+          {liveLanes.map((l) => (
+            <option key={l.id} value={'lane:' + l.id}>
+              {l.name}
+            </option>
+          ))}
+        </optgroup>
+      </select>
+    ) : null
 
   const thisWeek = weekStart(now)
   const autoOffset = weekReport(src.events, src.state, src.config, thisWeek, now).done.length === 0 && weekReport(src.events, src.state, src.config, thisWeek - 7 * DAY, now).done.length > 0 ? 1 : 0
@@ -103,10 +133,16 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
       </button>
     </div>
   )
+  const tools = (
+    <>
+      {scaleTabs}
+      {scopeSel}
+    </>
+  )
   const head = scale === 'day' ? (
     <header className="pg-head">
       <h1>{title}</h1>
-      {scaleTabs}
+      {tools}
       <div className="weeknav" role="group" aria-label="날짜 고르기">
         <button type="button" onClick={() => setDayOff(dayOff + 1)} aria-label="전날">
           ‹
@@ -129,7 +165,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
   ) : (
     <header className="pg-head">
       <h1>{title}</h1>
-      {scaleTabs}
+      {tools}
       <div className="weeknav" role="group" aria-label="주 고르기">
         <button type="button" onClick={() => setOffset(off + 1)} aria-label="지난주">
           ‹

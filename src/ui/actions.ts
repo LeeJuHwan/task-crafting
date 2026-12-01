@@ -1,5 +1,6 @@
 import { expediteIds, isExpedite, meaningOf, wipIds } from '../domain/metrics'
 import { uid } from '../store/boardStore'
+import { ALL, groupOfCard, scoped, type Scope } from '../domain/scope'
 import { holdsOf } from '../domain/tracking'
 import { eul } from '../domain/josa'
 import { useApp } from './context'
@@ -31,14 +32,16 @@ export function useActions() {
     let waitingOn: string | undefined
     let swapped: string | undefined
     const urgent = isExpedite(c, config)
-    const pool = urgent ? expediteIds(state, config) : wipIds(state, config)
-    const poolLimit = urgent ? (config.rules.expedite?.limit ?? 1) : config.rules.wipLimit
+    const grp = groupOfCard(config, c)
+    const sc = grp ? scoped({ events: [], state, config }, grp) : { state, config }
+    const pool = urgent ? expediteIds(state, config) : wipIds(sc.state, sc.config)
+    const poolLimit = urgent ? (config.rules.expedite?.limit ?? 1) : sc.config.rules.wipLimit
     const wipOver = toM === 'active' && fromM !== 'active' && pool.length >= poolLimit
     const colOver = target.limit != null && (state.columns[to]?.length ?? 0) >= target.limit
     if (wipOver || colOver) {
       shakeActive()
       const r = await askOver({
-        sub: wipOver ? `${urgent ? '긴급' : '진행 중'} ${pool.length}/${poolLimit}` : `${target.name} ${state.columns[to]?.length ?? 0}/${target.limit}`,
+        sub: wipOver ? `${urgent ? '긴급' : grp ? `${config.groups?.find((g) => g.id === grp)?.name ?? ''} 진행 중` : '진행 중'} ${pool.length}/${poolLimit}` : `${target.name} ${state.columns[to]?.length ?? 0}/${target.limit}`,
         cardIds: wipOver ? pool : (state.columns[to] ?? []),
         allowReason: true,
       })
@@ -136,8 +139,8 @@ export function useActions() {
     toast('홀딩 +1', { label: '사유 적기', run: () => void noteHold(id, e.at) })
   }
 
-  async function tidy(statusId: string) {
-    const { state, config } = store.get()
+  async function tidy(statusId: string, scope: Scope = ALL) {
+    const { state, config } = scoped({ ...store.get() }, scope)
     const st = config.statuses.find((s) => s.id === statusId)
     if (!st) return
     const shared = st.meaning === 'active' && st.limit == null
