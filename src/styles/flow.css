@@ -860,7 +860,7 @@
 .flow .ov-at { margin-inline-end: 6px; padding: 1px 6px; border-radius: 5px; background: var(--f-well); font-size: var(--fs-xs); font-weight: 800; color: var(--f-ink2); font-variant-numeric: tabular-nums; }
 .flow .ov-x { grid-column: 2; grid-row: 1 / span 2; width: 22px; height: 22px; border-radius: 6px; font-size: 14px; line-height: 1; color: var(--f-ink3); }
 .flow .ov-x:hover { background: var(--f-well); color: var(--f-ink); }
-.flow .ps-title, .flow .st-input, .flow .adjust-note textarea, .flow .sticky textarea, .flow .sticky input { caret-color: var(--s-ink); }
+.flow .ps-title, .flow .st-input, .flow .cap-in, .flow .ms textarea, .flow .ms input, .flow .pin-note textarea, .flow .adjust-note textarea, .flow .sticky textarea, .flow .sticky input { caret-color: var(--s-ink); }
 .flow .ps-title::selection, .flow .st-input::selection { background: rgba(0, 0, 0, 0.18); color: var(--s-ink); }
 .flow .memo-view { min-height: 64px; padding: 10px 12px; border-radius: 10px; background: var(--f-well); box-shadow: inset 0 0 0 1px var(--f-line); cursor: text; font-size: var(--fs-s); line-height: 1.6; color: var(--f-ink); overflow-wrap: anywhere; }
 .flow .memo-view:hover { box-shadow: inset 0 0 0 1px var(--f-line2); }
