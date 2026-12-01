@@ -426,8 +426,10 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
               <Fragment key={row.id ?? 'none'}>
                 {lanes.length > 0 && (
                   <div className={`lane-band ${row.id == null ? 'stray' : ''} ${slim ? 'slim' : ''}`} style={{ gridColumn: `${drawer || !parked.length ? 1 : 2} / -1`, gridRow: bandRow }}>
-                    <span>{row.name}</span>
-                    <small>{laneTotal}</small>
+                    <span className="lane-head">
+                      <span className="lane-name">{row.name}</span>
+                      <small className="lane-n">{laneTotal}</small>
+                    </span>
                     <EpicChips parents={openParents.filter((p) => (row.id == null ? !laneKnown.has(p.laneId ?? '') : p.laneId === row.id))} selected={selected} onOpen={(id) => {
             setFocus(null)
             openCard(selected === id ? null : id)

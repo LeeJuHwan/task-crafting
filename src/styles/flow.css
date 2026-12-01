@@ -199,12 +199,27 @@
 .flow .meter i.x { background: var(--f-bad); }
 .flow .colhead .commit { align-self: flex-start; padding-left: 8px; border-left: 2px solid var(--f-ink2); font-size: var(--fs-xs); font-weight: 700; color: var(--f-ink3); line-height: 1.3; }
 
-.flow .lane-band { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-1); font-size: var(--fs-xs); font-weight: 800; color: var(--f-ink2); letter-spacing: 0.01em; }
-.flow .lane-band > span:first-child { padding: 3px 10px; border-radius: 999px; background: var(--f-bg); box-shadow: inset 0 0 0 1px var(--f-line2); }
-.flow .lane-band > small { font-size: var(--fs-xs); font-weight: 600; color: var(--f-ink3); font-variant-numeric: tabular-nums; }
-.flow .lane-band::after { content: ''; flex: 1; height: 1px; background: repeating-linear-gradient(90deg, var(--f-line2) 0 6px, transparent 6px 10px); }
-.flow .lane-band.stray > span:first-child { color: var(--f-ink3); font-weight: 600; }
-.flow .lane-band.slim > span:first-child { color: var(--f-ink3); box-shadow: inset 0 0 0 1px var(--f-line); }
+.flow .lane-band { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 20px 0 8px; }
+.flow .lane-band::after { content: ''; order: 9; flex: 1 1 24px; min-width: 24px; height: 1px; background: var(--f-line2); }
+.flow .lane-head { position: sticky; left: 0; z-index: 2; flex: none; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 10px; border-radius: 9px; background: var(--f-bg); box-shadow: inset 0 0 0 1px var(--f-line2); }
+.flow .lane-head::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--f-ink2); }
+.flow .lane-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-s); font-weight: 800; letter-spacing: -0.01em; color: var(--f-ink); }
+.flow .lane-n { min-width: 20px; padding: 1px 6px; border-radius: 6px; background: var(--f-well); text-align: center; font-size: var(--fs-xs); font-weight: 700; color: var(--f-ink3); font-variant-numeric: tabular-nums; }
+.flow .lane-band.stray .lane-head { box-shadow: inset 0 0 0 1px var(--f-line); }
+.flow .lane-band.stray .lane-head::before { background: var(--f-line2); }
+.flow .lane-band.stray .lane-name { font-weight: 600; color: var(--f-ink3); }
+.flow .lane-band.slim { padding-block: 14px 4px; }
+.flow .lane-band.slim .lane-head { height: 26px; box-shadow: none; background: transparent; padding-inline: 4px; }
+.flow .lane-band.slim .lane-head::before { background: var(--f-line2); }
+.flow .lane-band.slim .lane-name { font-weight: 700; color: var(--f-ink3); }
+@media (max-width: 860px) {
+  .flow .lane-band { flex-wrap: wrap; row-gap: 8px; }
+  .flow .lane-band::after { order: 1; }
+  .flow .lane-band .epics { order: 2; flex: 1 0 100%; flex-wrap: nowrap; margin-inline-start: 0; padding-bottom: 2px; overflow-x: auto; scrollbar-width: none; position: sticky; left: 0; max-width: calc(100vw - 32px); }
+  .flow .lane-band .epics::-webkit-scrollbar { display: none; }
+  .flow .lane-band .epic { flex: none; }
+  .flow .lane-name { max-width: 160px; }
+}
 
 .flow .cell { padding: var(--sp-2) var(--sp-3) var(--sp-3); border-radius: 14px; min-height: 64px; transition: background-color 0.15s; }
 .flow .cell.over { background: color-mix(in srgb, var(--f-focus) 12%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--f-focus) 60%, transparent); }
