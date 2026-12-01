@@ -576,6 +576,7 @@ function Cell(props: {
                 key={id}
                 card={c}
                 compact={s.meaning === 'parked'}
+                mini={s.meaning === 'done'}
                 info={props.infoOf(id)}
                 colors={props.colors}
                 allMarks={props.allMarks}

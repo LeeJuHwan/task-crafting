@@ -21,6 +21,7 @@ export interface StickyInfo {
 
 interface ViewProps {
   compact?: boolean
+  mini?: boolean
   card: Card
   info: StickyInfo
   meaning: Meaning
@@ -34,6 +35,14 @@ interface ViewProps {
 }
 
 export function StickyView(p: ViewProps) {
+  if (p.mini) {
+    return (
+      <div className={`sticky mini ${p.selected ? 'is-sel' : ''} ${p.dim ? 'dim' : ''} ${p.overlay ? 'is-overlay' : ''}`} style={{ background: p.info.bg, ['--tilt' as string]: `${tiltOf(p.card.id) * 2}deg` }} title={p.card.title}>
+        <span className="st-title">{p.card.title}</span>
+        <DoneCheck className="mini-chk" />
+      </div>
+    )
+  }
   if (p.compact) {
     const age = daysSince(p.card.enteredAt, p.now)
     return (
