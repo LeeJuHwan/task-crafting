@@ -7,6 +7,9 @@ export interface Host {
   events: EventTarget
   prefs: { get(key: string): string | null; set(key: string, value: string): void }
   openCardNote?: (card: Card, store: BoardStore) => Promise<void>
+  renderMarkdown?: (el: HTMLElement, markdown: string) => () => void
+  openLink?: (link: string) => void
+  noteNames?: () => string[]
 }
 
 const browserPrefs: Host['prefs'] = {

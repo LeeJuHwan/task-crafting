@@ -1,4 +1,4 @@
-import { addIcon, ItemView, Notice, Plugin, PluginSettingTab, Setting, TFile, setIcon, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
+import { addIcon, Component, ItemView, MarkdownRenderer, Notice, Plugin, PluginSettingTab, Setting, TFile, setIcon, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
 import { MotionConfig } from 'motion/react'
 import { createRoot, type Root } from 'react-dom/client'
 import App_ from '../src/App'
@@ -52,6 +52,28 @@ export default class FlowPlugin extends Plugin {
         set: (key, value) => this.app.saveLocalStorage(key, value),
       },
       openCardNote: (card, store) => openCardNote(this.app, this.settings.folder, card, store),
+      renderMarkdown: (el, markdown) => {
+        const comp = new Component()
+        comp.load()
+        el.empty()
+        void MarkdownRenderer.render(this.app, markdown, el, '', comp)
+        const onClick = (e: MouseEvent) => {
+          const a = (e.target as HTMLElement).closest('a.internal-link')
+          const href = a?.getAttribute('data-href') ?? a?.getAttribute('href')
+          if (!a || !href) return
+          e.preventDefault()
+          e.stopPropagation()
+          void this.app.workspace.openLinkText(href, '', 'tab')
+        }
+        el.addEventListener('click', onClick)
+        return () => {
+          el.removeEventListener('click', onClick)
+          comp.unload()
+          el.empty()
+        }
+      },
+      openLink: (link) => void this.app.workspace.openLinkText(link, '', 'tab'),
+      noteNames: () => this.app.vault.getMarkdownFiles().map((f) => f.basename),
     }
 
     this.app.workspace.onLayoutReady(async () => {

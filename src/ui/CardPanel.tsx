@@ -14,6 +14,7 @@ import { useActions } from './actions'
 import { DoneCheck } from './Badges'
 import { EMOJIS } from './emojis'
 import { EmojiPicker } from './EmojiPicker'
+import { MemoField } from './MemoField'
 import { CardPicker } from './CardPicker'
 import { useApp } from './context'
 
@@ -329,7 +330,7 @@ export function CardPanel({ id }: { id: string }) {
 
           <section className="pf">
             <div className="pf-row">
-              <label className="pf-t" htmlFor="f-note">
+              <label className="pf-t" htmlFor="f-note" id="f-note-l">
                 메모
               </label>
               {host.openCardNote && (
@@ -338,9 +339,7 @@ export function CardPanel({ id }: { id: string }) {
                 </button>
               )}
             </div>
-            <GlowField>
-              <textarea id="f-note" className="gf-inp" rows={3} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} onBlur={() => commit('note')} />
-            </GlowField>
+            <MemoField id="f-note" value={draft.note} onChange={(note) => setDraft((d) => ({ ...d, note }))} onCommit={() => commit('note')} />
           </section>
 
           <div className="exp-group">

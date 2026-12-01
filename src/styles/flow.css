@@ -862,3 +862,25 @@
 .flow .ov-x:hover { background: var(--f-well); color: var(--f-ink); }
 .flow .ps-title, .flow .st-input, .flow .adjust-note textarea, .flow .sticky textarea, .flow .sticky input { caret-color: var(--s-ink); }
 .flow .ps-title::selection, .flow .st-input::selection { background: rgba(0, 0, 0, 0.18); color: var(--s-ink); }
+.flow .memo-view { min-height: 64px; padding: 10px 12px; border-radius: 10px; background: var(--f-well); box-shadow: inset 0 0 0 1px var(--f-line); cursor: text; font-size: var(--fs-s); line-height: 1.6; color: var(--f-ink); overflow-wrap: anywhere; }
+.flow .memo-view:hover { box-shadow: inset 0 0 0 1px var(--f-line2); }
+.flow .memo-view:focus-visible { outline: none; box-shadow: inset 0 0 0 1.5px var(--f-focus); }
+.flow .memo-view.empty { display: flex; align-items: center; }
+.flow .memo-ph { color: var(--f-ink3); }
+.flow .memo-md { white-space: pre-wrap; }
+.flow .memo-md.markdown-rendered { white-space: normal; }
+.flow .memo-md > :first-child { margin-top: 0; }
+.flow .memo-md > :last-child { margin-bottom: 0; }
+.flow .memo-md p, .flow .memo-md ul, .flow .memo-md ol { margin: 0 0 6px; }
+.flow .memo-md ul, .flow .memo-md ol { padding-inline-start: 18px; }
+.flow .memo-md ul { list-style: disc; }
+.flow .memo-md ol { list-style: decimal; }
+.flow .memo-md h1, .flow .memo-md h2, .flow .memo-md h3 { margin: 8px 0 4px; font-size: var(--fs-m); font-weight: 800; }
+.flow .memo-md a, .flow .memo-md .internal-link { color: var(--f-focus); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.flow .memo-md code { padding: 1px 4px; border-radius: 4px; background: var(--f-raise); font-size: 0.92em; }
+.flow .memo-edit { position: relative; }
+.flow .memo-in { display: block; width: 100%; min-height: 120px; max-height: 60vh; padding: 10px 12px; border-radius: 10px; background: var(--f-well); box-shadow: inset 0 0 0 1.5px var(--f-focus); font-size: var(--fs-s); line-height: 1.6; color: var(--f-ink); resize: vertical; field-sizing: content; }
+.flow .memo-in:focus { outline: none; }
+.flow .memo-sugg { position: absolute; z-index: 20; left: 8px; right: 8px; top: calc(100% + 4px); max-height: 240px; overflow-y: auto; padding: 4px; border-radius: 10px; background: var(--f-raise); box-shadow: 0 0 0 1px var(--f-line2), 0 18px 36px -12px rgba(0, 0, 0, 0.8); }
+.flow .memo-sugg li { padding: 7px 10px; border-radius: 7px; font-size: var(--fs-s); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flow .memo-sugg li[aria-selected='true'], .flow .memo-sugg li:hover { background: var(--f-well); }
