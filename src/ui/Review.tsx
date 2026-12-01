@@ -321,6 +321,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                 )}
 
                 <HoldCard report={weekTime} />
+                <StopCard report={weekTime} />
 
                 <section className="block">
                   <header className="block-h">
@@ -580,6 +581,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                   )}
                 </article>
                 <HoldCard report={weekTime} />
+                <StopCard report={weekTime} />
                 <LaneCard report={weekTime} state={src.state} config={src.config} />
               </div>
             </section>
@@ -800,6 +802,7 @@ function DayRetro({ day, now, src }: { day: number; now: number; src: Src }) {
             </section>
           )}
           <HoldCard report={report} />
+          <StopCard report={report} />
           <article className="tcard">
             <h3>한도 넘김 {overrides.length}</h3>
             {overrides.length ? (
@@ -883,6 +886,7 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
       </div>
       <div className="thief-grid">
         <HoldCard report={r} />
+        <StopCard report={r} />
         <LaneCard report={r} state={src.state} config={src.config} />
         <article className="tcard">
           <h3>일 종류</h3>
@@ -922,6 +926,30 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
         </article>
       </div>
     </section>
+  )
+}
+
+function StopCard({ report }: { report: TimeReport }) {
+  const rows = report.stops
+  return (
+    <article className="tcard">
+      <h3>
+        멈춘 시간{report.wait > 0 && <small> {fmtHours(report.wait)}</small>}
+      </h3>
+      {rows.length ? (
+        <ul className="rows">
+          {rows.map((x) => (
+            <li key={x.reason || '__none'}>
+              <span className="t">{x.reason || '이유 없음'}</span>
+              <span className="d">{fmtHours(x.ms)}</span>
+              <span className="v">{x.n}장</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="none">멈춘 일이 없어요.</p>
+      )}
+    </article>
   )
 }
 

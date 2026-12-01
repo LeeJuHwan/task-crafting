@@ -65,12 +65,15 @@ export interface TimeReport {
   holds: number
   holdMs: number
   reasons: { reason: string; n: number; ms: number }[]
+  stops: { reason: string; n: number; ms: number }[]
 }
 
 export function timeReport(events: WorkEvent[], state: BoardState, config: Config, start: number, end: number, now: number): TimeReport {
   const until = Math.min(end, now)
   const wh = config.rules.workHours ?? DEFAULT_WORK_HOURS
-  const seg: Record<string, { meaning: Meaning | null; since: number }> = {}
+  const seg: Record<string, { meaning: Meaning | null; since: number; label: string }> = {}
+  const stopMap = new Map<string, { ids: Set<string>; ms: number }>()
+  const nameOf = (statusId: string) => config.statuses.find((s) => s.id === statusId)?.name ?? ''
   const out: Record<string, CardTime> = {}
   const row = (id: string) => (out[id] ??= { id, active: 0, wait: 0, holds: 0, holdMs: 0, reasons: [], done: false })
 
@@ -80,7 +83,16 @@ export function timeReport(events: WorkEvent[], state: BoardState, config: Confi
     const k = s.meaning === 'active' ? 'active' : s.meaning === 'waiting' ? 'wait' : null
     const a = Math.max(s.since, start)
     const b = Math.min(at, until)
-    if (k && b > a) row(id)[k] += workMs(a, b, wh)
+    if (k && b > a) {
+      const ms = workMs(a, b, wh)
+      row(id)[k] += ms
+      if (k === 'wait' && ms > 0) {
+        const g = stopMap.get(s.label) ?? { ids: new Set<string>(), ms: 0 }
+        g.ids.add(id)
+        g.ms += ms
+        stopMap.set(s.label, g)
+      }
+    }
     s.since = at
   }
 
@@ -89,16 +101,22 @@ export function timeReport(events: WorkEvent[], state: BoardState, config: Confi
     if (!('id' in e)) continue
     switch (e.type) {
       case 'created':
-        seg[e.id] = { meaning: e.meaning, since: e.at }
+        seg[e.id] = { meaning: e.meaning, since: e.at, label: e.waitingOn?.trim() || nameOf(e.statusId) }
         break
       case 'restored':
-        seg[e.id] = { meaning: config.statuses.find((s) => s.id === e.snapshot.statusId)?.meaning ?? null, since: e.at }
+        seg[e.id] = { meaning: config.statuses.find((s) => s.id === e.snapshot.statusId)?.meaning ?? null, since: e.at, label: e.snapshot.waitingOn?.trim() || nameOf(e.snapshot.statusId) }
         break
       case 'moved':
         if (!seg[e.id]) break
         close(e.id, e.at)
         seg[e.id].meaning = e.meaning
+        seg[e.id].label = e.waitingOn?.trim() || nameOf(e.to)
         if (e.at >= start) row(e.id).done = e.meaning === 'done'
+        break
+      case 'edited':
+        if (!seg[e.id] || e.patch.waitingOn == null) break
+        close(e.id, e.at)
+        seg[e.id].label = e.patch.waitingOn.trim() || seg[e.id].label
         break
       case 'deleted':
         close(e.id, e.at)
@@ -135,6 +153,10 @@ export function timeReport(events: WorkEvent[], state: BoardState, config: Confi
     holds: cards.reduce((n, c) => n + c.holds, 0),
     holdMs: cards.reduce((n, c) => n + c.holdMs, 0),
     reasons: [...reasonMap.entries()].map(([reason, g]) => ({ reason, ...g })).sort((a, b) => b.n - a.n || b.ms - a.ms),
+    stops: [...stopMap.entries()]
+      .map(([reason, g]) => ({ reason, ms: g.ms, n: [...g.ids].filter((id) => state.cards[id] && !parents.has(id)).length }))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.ms - a.ms),
   }
 }
 

@@ -108,12 +108,12 @@ export function AskModal({ opts, onDone }: { opts: AskOptions; onDone: (v: strin
         }}
       >
         <h3 id="ask-t">{opts.title}</h3>
-        <p id="ask-b">{opts.body}</p>
+        {opts.body && <p id="ask-b">{opts.body}</p>}
         <label className="sr" htmlFor="ask-i">
           {opts.title}
         </label>
         <GlowField>
-          <input id="ask-i" className="gf-inp" autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} aria-describedby="ask-b" autoFocus />
+          <input id="ask-i" className="gf-inp" autoComplete="off" value={v} onChange={(e) => setV(e.target.value)} aria-describedby={opts.body ? 'ask-b' : undefined} autoFocus />
         </GlowField>
         {opts.suggestions && opts.suggestions.length > 0 && (
           <>

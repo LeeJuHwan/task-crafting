@@ -50,8 +50,8 @@ export function useActions() {
     }
     if (toM === 'waiting') {
       const r = await ask({
-        title: '무엇을 기다리나요?',
-        body: '비워 둬도 돼요. 예: 코드 리뷰, DDL 승인',
+        title: '무엇 때문에 멈췄나요?',
+        body: '',
         suggestions: [...new Set(Object.values(state.cards).map((x) => x.waitingOn.trim()).filter(Boolean))],
         value: c.waitingOn,
         ok: `${target.name}에 두기`,
