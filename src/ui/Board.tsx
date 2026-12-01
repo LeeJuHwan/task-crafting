@@ -78,11 +78,21 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
   const picked = selected
   const [focus, setFocus] = useState<ThiefKey | null>(null)
   const [backlogList, setBacklogList] = useState(false)
-  const [doneOpen, setDoneOpen] = useState(() => prefs.get('flow:done') === 'open')
-  const toggleDone = () =>
-    setDoneOpen((v) => {
-      prefs.set('flow:done', v ? 'closed' : 'open')
-      return !v
+  const [openDone, setOpenDone] = useState<string[]>(() => {
+    try {
+      const v: unknown = JSON.parse(prefs.get('flow:done-open') ?? 'null')
+      if (Array.isArray(v)) return v.filter((x): x is string => typeof x === 'string')
+    } catch {
+      return []
+    }
+    return prefs.get('flow:done') === 'open' ? config.statuses.filter((s) => s.meaning === 'done').map((s) => s.id) : []
+  })
+  const isFolded = (st: Status) => st.meaning === 'done' && !openDone.includes(st.id)
+  const toggleDone = (id: string) =>
+    setOpenDone((v) => {
+      const next = v.includes(id) ? v.filter((x) => x !== id) : [...v, id]
+      prefs.set('flow:done-open', JSON.stringify(next))
+      return next
     })
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -186,8 +196,8 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
     ...(parked.length ? (drawer ? parked.map((st) => ({ key: st.id, meaning: 'parked', track: 'minmax(200px, 0.8fr)', state: '' })) : [{ key: 'rail', meaning: 'rail', track: '52px', state: '' }]) : []),
     ...main.map((st) => ({
       key: st.id,
-      meaning: st.meaning === 'done' && !doneOpen ? 'rail' : st.meaning,
-      track: st.meaning === 'queue' ? 'minmax(360px, 2fr)' : st.meaning === 'done' ? (doneOpen ? 'minmax(200px, 1fr)' : '64px') : 'minmax(200px, 1fr)',
+      meaning: isFolded(st) ? 'rail' : st.meaning,
+      track: st.meaning === 'queue' ? 'minmax(360px, 2fr)' : isFolded(st) ? '64px' : 'minmax(200px, 1fr)',
       state: stateOf(st),
     })),
   ]
@@ -364,8 +374,8 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
             const count = st.meaning === 'active' ? activeIds.length : n
             const over = lim != null && count > lim
             const full = lim != null && count === lim
-            if (st.meaning === 'done' && !doneOpen)
-              return <DoneRail key={st.id} statusId={st.id} name={st.name} ids={visible(st)} colorOf={(id) => colorOf(state.cards[id], config)} onOpen={toggleDone} style={{ gridColumn: col, gridRow: '1 / -1' }} />
+            if (isFolded(st))
+              return <DoneRail key={st.id} statusId={st.id} name={st.name} ids={visible(st)} colorOf={(id) => colorOf(state.cards[id], config)} onOpen={() => toggleDone(st.id)} style={{ gridColumn: col, gridRow: '1 / -1' }} />
             return (
               <div key={st.id} className={`colhead m-${st.meaning} ${over ? 'over' : full ? 'full' : ''}`} style={{ gridColumn: col, gridRow: 1 }}>
                 <div className="row">
@@ -381,7 +391,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
                     <span className="hint" />
                   )}
                   {st.meaning === 'done' && (
-                    <button type="button" className="fold" onClick={toggleDone} aria-label={`${st.name} 접기`}>
+                    <button type="button" className="fold" onClick={() => toggleDone(st.id)} aria-label={`${st.name} 접기`}>
                       ›
                     </button>
                   )}
@@ -440,7 +450,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
                     />
                   ))}
                 {main.map((st, j) =>
-                  st.meaning === 'done' && !doneOpen ? null : (
+                  isFolded(st) ? null : (
                     <Cell
                       key={st.id + (row.id ?? '')}
                       style={{ gridColumn: mainStart + j + 1, gridRow: cellRow }}
