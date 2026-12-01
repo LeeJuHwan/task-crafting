@@ -758,7 +758,6 @@
 .flow .epic-sw { width: 14px; height: 14px; border-radius: 2px 2px 2px 6px; }
 .flow .epic-t { max-width: 220px; padding: 4px 6px; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-s); font-weight: 800; color: var(--f-ink); letter-spacing: -0.01em; }
 .flow .epic-t:hover { background: var(--f-raise); }
-.flow .epic-in { width: 200px; padding: 4px 8px; border-radius: 6px; background: var(--f-well); font-size: var(--fs-s); font-weight: 800; color: var(--f-ink); box-shadow: 0 0 0 2px var(--f-focus); }
 .flow .epic-meta { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border-radius: 6px; }
 .flow .epic-meta:hover { background: var(--f-raise); }
 .flow .epic-bar { display: inline-flex; gap: 2px; }

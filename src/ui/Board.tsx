@@ -672,14 +672,8 @@ function EpicChips({ parents, selected, onOpen }: { parents: Card[]; selected: s
   const { store } = useApp()
   const { state, config } = useBoard(store)
   const { move } = useActions()
-  const [editing, setEditing] = useState<string | null>(null)
   if (!parents.length) return null
   const done = config.statuses.find((s) => s.meaning === 'done')
-  const save = (id: string, v: string) => {
-    setEditing(null)
-    const t = v.trim()
-    if (t && t !== state.cards[id]?.title) void store.dispatch({ type: 'edited', id, patch: { title: t } })
-  }
   return (
     <span className="epics">
       {parents.map((p) => {
@@ -693,24 +687,9 @@ function EpicChips({ parents, selected, onOpen }: { parents: Card[]; selected: s
               <button type="button" className="epic-sel" onClick={() => onOpen(p.id)} aria-label={`${p.title} 하위 업무 보기`}>
                 <i className="epic-sw" style={{ background: colorOf(p, config) }} aria-hidden="true" />
               </button>
-              {editing === p.id ? (
-                <input
-                  className="epic-in"
-                  autoFocus
-                  defaultValue={p.title}
-                  aria-label="상위 업무 이름"
-                  onBlur={(e) => save(p.id, e.currentTarget.value)}
-                  onKeyDown={(e) => {
-                    if (e.nativeEvent.isComposing) return
-                    if (e.key === 'Enter') save(p.id, e.currentTarget.value)
-                    if (e.key === 'Escape') setEditing(null)
-                  }}
-                />
-              ) : (
-                <button type="button" className="epic-t" title="한 번 더 누르면 이름을 고쳐요" onClick={() => (selected === p.id ? setEditing(p.id) : onOpen(p.id))} onDoubleClick={() => setEditing(p.id)}>
-                  {p.title}
-                </button>
-              )}
+              <button type="button" className="epic-t" onClick={() => onOpen(p.id)}>
+                {p.title}
+              </button>
               <button type="button" className="epic-meta" onClick={() => onOpen(p.id)} tabIndex={-1} aria-hidden="true">
               <span className="epic-bar" aria-hidden="true">
                 {kids.map((k) => (
