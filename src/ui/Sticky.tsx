@@ -39,7 +39,14 @@ export function StickyView(p: ViewProps) {
     return (
       <div className={`sticky mini ${p.selected ? 'is-sel' : ''} ${p.dim ? 'dim' : ''} ${p.overlay ? 'is-overlay' : ''}`} style={{ background: p.info.bg, ['--tilt' as string]: `${tiltOf(p.card.id) * 2}deg` }} title={p.card.title}>
         <span className="st-title">{p.card.title}</span>
-        <DoneCheck className="mini-chk" />
+        {p.meaning === 'waiting' ? (
+          <span className="mini-wait">
+            <span className="mw-on">{p.card.waitingOn}</span>
+            <span className="mw-age">{daysSince(p.card.enteredAt, p.now) === 0 ? '오늘' : `${daysSince(p.card.enteredAt, p.now)}일`}</span>
+          </span>
+        ) : (
+          <DoneCheck className="mini-chk" />
+        )}
       </div>
     )
   }
