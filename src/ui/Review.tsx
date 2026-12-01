@@ -1,12 +1,14 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { canCount, colorOf } from '../domain/marks'
-import { DAY, daysSince, fmtDate, weekStart } from '../domain/time'
-import { PAPER, type Card, type Config, type WorkEvent } from '../domain/types'
+import { DAY, dayStart, daysSince, fmtDate, weekStart } from '../domain/time'
+import { KEPT_LABEL, PAPER, type Card, type Config, type WorkEvent } from '../domain/types'
 import type { BoardState } from '../domain/reduce'
 import { weekReport, type WeekReport } from '../domain/weekly'
+import { effOf, fmtHours, timeReport, type TimeReport } from '../domain/tracking'
 import { useBoard } from '../store/boardStore'
 import { useApp } from './context'
-import { Timeline } from '@/components/ui/timeline'
+import { DoneCheck } from './Badges'
+import { IconCheck, IconTriangle, IconX } from '@tabler/icons-react'
 import { Donut, TrendArea } from '@/components/ui/charts'
 import { CountUp } from '@/components/ui/count-up'
 import { TextGenerate } from '@/components/ui/text-generate'
@@ -18,17 +20,16 @@ const short = (t: number) => {
   return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
-/** 지난주와 비교한 변화 태그. 좋아진 쪽은 초록, 나빠진 쪽은 빨강 */
-function Delta({ now, prev, better, unit = '' }: { now: number | null; prev: number | null; better: 'up' | 'down'; unit?: string }) {
-  if (now == null || prev == null) return <span className="dtag">지난주 기록 없음</span>
+function Delta({ now, prev, better, unit = '', than = '지난주' }: { now: number | null; prev: number | null; better: 'up' | 'down'; unit?: string; than?: string }) {
+  if (now == null || prev == null) return <span className="dtag">{than} 기록 없음</span>
   const d = Math.round((now - prev) * 10) / 10
-  if (d === 0) return <span className="dtag">지난주와 같음</span>
+  if (d === 0) return <span className="dtag">{than}와 같음</span>
   const good = d > 0 === (better === 'up')
   return (
-    <span className={`dtag ${good ? 'good' : 'bad'}`} title={`지난주 ${prev}${unit}`}>
+    <span className={`dtag ${good ? 'good' : 'bad'}`} title={`${than} ${prev}${unit}`}>
       <span aria-hidden="true">{d > 0 ? '▲' : '▼'}</span> {Math.abs(d)}
       {unit}
-      <small>지난주 대비</small>
+      <small>{than} 대비</small>
     </span>
   )
 }
@@ -52,7 +53,6 @@ function Metric({ name, ask, value, unit, children, tone, delta }: { name: strin
   )
 }
 
-/** 이름과 값을 한 줄로. 값은 오른쪽 알약 */
 function KV({ k, v, tone }: { k: string; v: ReactNode; tone?: 'good' | 'bad' | 'warn' | '' }) {
   return (
     <div className="kv">
@@ -63,28 +63,72 @@ function KV({ k, v, tone }: { k: string; v: ReactNode; tone?: 'good' | 'bad' | '
 }
 
 export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
-  const { store } = useApp()
+  const { store, host } = useApp()
   const snap = useBoard(store)
   const [offset, setOffset] = useState<number | null>(null)
+  const [scale, setScaleState] = useState<'day' | 'week'>(() => (host.prefs.get('flow:scale') === 'day' ? 'day' : 'week'))
+  const setScale = (v: 'day' | 'week') => {
+    host.prefs.set('flow:scale', v)
+    setScaleState(v)
+  }
+  const [dayOff, setDayOff] = useState(0)
   const now = Date.now()
 
   const src = { events: snap.events, state: snap.state, config: snap.config }
 
   const thisWeek = weekStart(now)
-  // 이번 주에 끝낸 일이 아직 없고 지난주에는 있으면, 처음에는 지난주를 보여 준다
   const autoOffset = weekReport(src.events, src.state, src.config, thisWeek, now).done.length === 0 && weekReport(src.events, src.state, src.config, thisWeek - 7 * DAY, now).done.length > 0 ? 1 : 0
   const off = offset ?? autoOffset
   const start = thisWeek - off * 7 * DAY
   const weeks = [3, 2, 1, 0].map((i) => weekReport(src.events, src.state, src.config, start - i * 7 * DAY, now))
   const r = weeks[3]
   const prev = weeks[2]
+  const pileEnd = Math.max(0, off - 2)
+  const piles = [3, 2, 1, 0].map((i) => ({ off: pileEnd + i, report: weekReport(src.events, src.state, src.config, thisWeek - (pileEnd + i) * 7 * DAY, now) }))
   const limit = src.config.rules.wipLimit
   const hasHistory = snap.events.length > 0
   const title = mode === 'retro' ? '회고' : '지표'
 
-  const head = (
+  const today = dayStart(now)
+  const day = today - dayOff * DAY
+  const dayNames = '일월화수목금토'
+  const scaleTabs = (
+    <div className="track-tabs" role="group" aria-label="기간">
+      <button type="button" aria-pressed={scale === 'day'} onClick={() => setScale('day')}>
+        일간
+      </button>
+      <button type="button" aria-pressed={scale === 'week'} onClick={() => setScale('week')}>
+        주간
+      </button>
+    </div>
+  )
+  const head = scale === 'day' ? (
     <header className="pg-head">
       <h1>{title}</h1>
+      {scaleTabs}
+      <div className="weeknav" role="group" aria-label="날짜 고르기">
+        <button type="button" onClick={() => setDayOff(dayOff + 1)} aria-label="전날">
+          ‹
+        </button>
+        <span className="range">
+          {short(day)} ({dayNames[new Date(day).getDay()]})
+          {dayOff === 0 && <em>오늘</em>}
+          {dayOff === 1 && <em>어제</em>}
+        </span>
+        <button type="button" onClick={() => setDayOff(Math.max(0, dayOff - 1))} disabled={dayOff === 0} aria-label="다음 날">
+          ›
+        </button>
+      </div>
+      {dayOff > 1 && (
+        <button type="button" className="link-btn" onClick={() => setDayOff(0)}>
+          오늘로
+        </button>
+      )}
+    </header>
+  ) : (
+    <header className="pg-head">
+      <h1>{title}</h1>
+      {scaleTabs}
       <div className="weeknav" role="group" aria-label="주 고르기">
         <button type="button" onClick={() => setOffset(off + 1)} aria-label="지난주">
           ‹
@@ -112,7 +156,6 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
         {head}
         <div className="rv-empty2">
           <h2>아직 돌아볼 기록이 없어요</h2>
-          <p>보드에서 스티키를 붙이고 옮기면 그 기록으로 한 주의 흐름이 쌓여요.</p>
           <div className="acts">
             <a className="btn pri" href="#board">
               보드로 가기
@@ -123,10 +166,25 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
     )
   }
 
+  if (scale === 'day') {
+    return (
+      <>
+        {head}
+        <div className="page">{mode === 'retro' ? <DayRetro day={day} now={now} src={src} /> : <DayMetrics day={day} now={now} src={src} />}</div>
+      </>
+    )
+  }
+
+  const times = weeks.map((w) => timeReport(src.events, src.state, src.config, w.start, w.end, now))
+  const weekTime = times[3]
+  const prevTime = times[2]
+  const eff = effOf(weekTime)
   const countsUnplanned = canCount(src.config, 'unplanned')
   const reflections = src.events.filter((e): e is Extract<typeof e, { type: 'reflected' }> => e.type === 'reflected')
   const noteFor = (week: number) => [...reflections].reverse().find((e) => e.week === week)?.text ?? ''
   const prevNote = noteFor(r.start - 7 * DAY)
+  const keptEv = [...src.events].reverse().find((e) => e.type === 'reflectionChecked' && e.week === r.start - 7 * DAY)
+  const prevKept = keptEv?.type === 'reflectionChecked' ? keptEv.result : undefined
   const neglected = Object.values(src.state.cards)
     .filter((c) => {
       const m = src.config.statuses.find((x) => x.id === c.statusId)?.meaning
@@ -151,7 +209,6 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
   const pct = countsUnplanned ? pctOf(r) : null
   const wl = weeks.map((w) => short(w.start))
   const over = Math.max(0, r.maxActive - limit)
-  // 기다린 것을 이유별로 묶는다 (예: 코드리뷰 3장, 평균 2.5일)
   const waitGroups = [
     ...r.waits
       .reduce((m, w) => {
@@ -166,7 +223,6 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
       .values(),
   ].sort((a, b) => b.total - a.total)
 
-  // 이번 주에 나타난 시간 도둑을 문장으로
   const says: { thief: string; text: string; ok?: boolean }[] = []
   if (countsUnplanned && r.unplanned > r.planned && r.unplanned)
     says.push({
@@ -196,7 +252,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
   if (!says.length)
     says.push({
       thief: '',
-      text: r.done.length ? '흐름이 안정적이었어요. 다음 주 할 일 순서만 확인하세요.' : '이 주에 끝낸 일이 아직 없어요. 진행 중인 일부터 끝내 보세요.',
+      text: r.done.length ? '이번 주는 무난했어요. 다음 주 할 일 순서만 확인하세요.' : '이 주에 끝낸 일이 아직 없어요. 진행 중인 일부터 끝내 보세요.',
       ok: true,
     })
 
@@ -236,7 +292,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
               <ul className="says2">
                 {says.slice(0, 4).map((x, i) => (
                   <li key={i} className={x.ok ? 'ok' : ''}>
-                    {x.thief && <span className="thief-tag">{x.thief}</span>}
+                    {x.thief && says.findIndex((y) => y.thief === x.thief) === i && <span className="thief-tag">{x.thief}</span>}
                     <TextGenerate key={r.start + x.text} text={x.text} delay={i * 0.12} />
                   </li>
                 ))}
@@ -245,22 +301,30 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
 
             <div className="retro-grid">
               <div className="rg-main">
-                <WeekLog events={src.events} state={src.state} config={src.config} start={r.start} />
+                <TimeSection report={weekTime} config={src.config} state={src.state} title="카드별 시간" />
               </div>
               <aside className="rg-side">
                 {prevNote && (
                   <section className="pinned" aria-label="지난주에 정한 것">
-                    <div className="pin-note">
+                    <div className={`pin-note ${prevKept ? `kept-${prevKept}` : ''}`}>
                       <span className="k">지난주에 정한 것</span>
                       <p>{prevNote}</p>
+                      <div className="kept" role="group" aria-label="지켰나요">
+                        {(['kept', 'partly', 'missed'] as const).map((k) => (
+                          <button key={k} type="button" className={`kept-${k}`} aria-pressed={prevKept === k} aria-label={KEPT_LABEL[k]} title={KEPT_LABEL[k]} onClick={() => void store.dispatch({ type: 'reflectionChecked', week: r.start - 7 * DAY, result: k })}>
+                            {k === 'kept' ? <IconCheck size={16} stroke={3} /> : k === 'partly' ? <IconTriangle size={14} stroke={2.6} /> : <IconX size={16} stroke={3} />}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </section>
                 )}
 
+                <HoldCard report={weekTime} />
+
                 <section className="block">
                   <header className="block-h">
                     <h2>방치된 업무 {neglected.length}</h2>
-                    <p>7일 넘게 같은 칸에 있는 일이에요. 책은 카드마다 10분짜리 짧은 회의를 잡아 끝내거나 버리라고 해요.</p>
                   </header>
                   {neglected.length ? (
                     <div className="mini-stickies">
@@ -289,40 +353,39 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                 <header>
                   <div>
                     <h2>업무 효율성</h2>
-                    <p>끝낸 일이 걸린 시간 중 실제로 손댄 시간의 비율이에요. 책의 흐름 효율성이에요.</p>
                   </div>
-                  <Delta now={r.efficiency == null ? null : Math.round(r.efficiency * 100)} prev={prev.efficiency == null ? null : Math.round(prev.efficiency * 100)} better="up" unit="%p" />
+                  <Delta now={eff} prev={effOf(prevTime)} better="up" unit="%p" />
                 </header>
                 <div className="hbody">
                   <Donut
                     label="업무 효율성"
-                    center={r.efficiency == null ? '–' : <CountUp value={Math.round(r.efficiency * 100)} suffix="%" />}
+                    center={eff == null ? '–' : <CountUp value={eff} suffix="%" />}
                     sub="효율성"
                     parts={[
                       {
                         name: '작업',
-                        value: r.activeDays,
+                        value: weekTime.active,
                         color: 'var(--f-series)',
                       },
                       {
                         name: '대기',
-                        value: r.waitDays,
+                        value: weekTime.wait,
                         color: 'var(--f-bad)',
                       },
                     ]}
                   />
                   <div className="kvs">
-                    <KV k="작업한 시간" v={r.efficiency == null ? '–' : `${r.activeDays.toFixed(1)}일`} />
-                    <KV k="기다린 시간" v={r.efficiency == null ? '–' : `${r.waitDays.toFixed(1)}일`} tone={r.waitDays > r.activeDays ? 'bad' : ''} />
+                    <KV k="작업한 시간" v={fmtHours(weekTime.active)} />
+                    <KV k="기다린 시간" v={fmtHours(weekTime.wait)} tone={weekTime.wait > weekTime.active ? 'bad' : ''} />
                     <KV
                       k="가장 오래 기다린 것"
                       v={waitGroups[0] ? `${waitGroups[0].who} ${days(waitGroups[0].max)}` : '없음'}
                       tone={waitGroups[0] && waitGroups[0].max >= src.config.rules.remindAfterDays ? 'warn' : ''}
                     />
                     <p className="hnote">
-                      {r.efficiency == null
-                        ? '작업 중을 거쳐 끝낸 일이 생기면 계산돼요.'
-                        : r.efficiency < 0.4
+                      {eff == null
+                        ? '작업이나 대기한 시간이 생기면 계산돼요.'
+                        : eff < 40
                           ? '일한 시간보다 기다린 시간이 길어요. 아래 의존성과 대기 표에서 무엇을 기다렸는지 보세요.'
                           : '기다림보다 일한 시간이 길었어요.'}
                     </p>
@@ -332,14 +395,13 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
               <article className="hcard">
                 <header>
                   <div>
-                    <h2>흐름 분배</h2>
-                    <p>끝낸 일이 어떤 종류였나. 색이 한쪽으로 쏠리면 그 일이 시간을 가져간 거예요.</p>
+                    <h2>일 종류</h2>
                   </div>
                 </header>
                 {r.done.length ? (
                   <div className="hbody">
                     <Donut
-                      label="흐름 분배"
+                      label="일 종류"
                       center={<CountUp value={r.done.length} suffix="장" />}
                       sub="끝낸 일"
                       parts={distribution(r.done).map((g) => ({
@@ -375,15 +437,14 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
 
             <section className="block">
               <header className="block-h">
-                <h2>흐름 지표</h2>
-                <p>일이 얼마나 빨리, 막힘 없이 흘렀는지 봐요. 그래프는 최근 4주예요. 점에 마우스를 올리면 그 주 값이 보여요.</p>
+                <h2>주간 지표</h2>
               </header>
               <div className="metrics2">
-                <Metric name="흐름 속도" ask="얼마나 끝냈나" value={<CountUp value={r.done.length} />} unit="장" delta={<Delta now={r.done.length} prev={prev.done.length} better="up" unit="장" />}>
-                  <TrendArea name="흐름 속도" labels={wl} values={weeks.map((w) => w.done.length)} fmt={(v) => `${v}장`} />
+                <Metric name="끝낸 일" ask="얼마나 끝냈나" value={<CountUp value={r.done.length} />} unit="장" delta={<Delta now={r.done.length} prev={prev.done.length} better="up" unit="장" />}>
+                  <TrendArea name="끝낸 일" labels={wl} values={weeks.map((w) => w.done.length)} fmt={(v) => `${v}장`} />
                 </Metric>
                 <Metric
-                  name="흐름 타임"
+                  name="걸린 시간"
                   ask="시작부터 끝까지 며칠 걸렸나"
                   value={r.flowTimeMedian == null ? '–' : r.flowTimeMedian < 1 ? '당일' : r.flowTimeMedian.toFixed(1)}
                   unit={r.flowTimeMedian != null && r.flowTimeMedian >= 1 ? '일' : undefined}
@@ -391,27 +452,26 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                     <Delta now={r.flowTimeMedian == null ? null : Math.round(r.flowTimeMedian * 10) / 10} prev={prev.flowTimeMedian == null ? null : Math.round(prev.flowTimeMedian * 10) / 10} better="down" unit="일" />
                   }
                 >
-                  <TrendArea name="흐름 타임" labels={wl} values={weeks.map((w) => (w.flowTimeMedian == null ? null : Math.round(w.flowTimeMedian * 10) / 10))} fmt={(v) => (v < 1 ? '당일' : `${v}일`)} />
+                  <TrendArea name="걸린 시간" labels={wl} values={weeks.map((w) => (w.flowTimeMedian == null ? null : Math.round(w.flowTimeMedian * 10) / 10))} fmt={(v) => (v < 1 ? '당일' : `${v}일`)} />
                 </Metric>
                 <Metric
-                  name="업무 효율성"
-                  ask="걸린 시간 중 실제로 일한 비율"
-                  value={r.efficiency == null ? '–' : <CountUp value={Math.round(r.efficiency * 100)} />}
-                  unit={r.efficiency == null ? undefined : '%'}
-                  tone={r.efficiency != null && r.efficiency < 0.4 ? 'bad' : ''}
-                  delta={<Delta now={r.efficiency == null ? null : Math.round(r.efficiency * 100)} prev={prev.efficiency == null ? null : Math.round(prev.efficiency * 100)} better="up" unit="%p" />}
+                  name="홀딩"
+                  ask="다른 업무로 끊긴 횟수"
+                  value={<CountUp value={weekTime.holds} />}
+                  unit="번"
+                  delta={<Delta now={weekTime.holds} prev={prevTime.holds} better="down" unit="번" />}
                 >
-                  <TrendArea name="업무 효율성" labels={wl} values={weeks.map((w) => (w.efficiency == null ? null : Math.round(w.efficiency * 100)))} fmt={(v) => `${v}%`} />
+                  <TrendArea name="홀딩" labels={wl} values={times.map((t) => t.holds)} fmt={(v) => `${v}번`} />
                 </Metric>
                 <Metric
-                  name="흐름 부하"
+                  name="동시 진행"
                   ask="시작하고 안 끝난 일이 가장 많을 때"
                   value={<CountUp value={r.maxLoad} />}
                   unit="장"
                   tone={r.maxActive > limit ? 'bad' : ''}
                   delta={<Delta now={r.maxLoad} prev={prev.maxLoad} better="down" unit="장" />}
                 >
-                  <TrendArea name="흐름 부하" labels={wl} values={weeks.map((w) => w.maxLoad)} fmt={(v) => `${v}장`} />
+                  <TrendArea name="동시 진행" labels={wl} values={weeks.map((w) => w.maxLoad)} fmt={(v) => `${v}장`} />
                 </Metric>
               </div>
             </section>
@@ -419,11 +479,10 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
             <section className="block">
               <header className="block-h">
                 <h2>4주 동안 끝낸 스티키</h2>
-                <p>한 장이 끝낸 일 하나예요. 색이 한쪽으로 쏠리면 그 종류의 일이 시간을 가져간 거예요.</p>
               </header>
               <div className="piles2">
-                {weeks.map((w, i) => (
-                  <button key={w.start} type="button" className="pile2" aria-pressed={i === 3} onClick={() => setOffset(off + (3 - i))} aria-label={`${short(w.start)} 주, 끝낸 일 ${w.done.length}장`}>
+                {piles.map(({ off: o, report: w }) => (
+                  <button key={w.start} type="button" className="pile2" aria-pressed={o === off} onClick={() => setOffset(o)} aria-label={`${short(w.start)} 주, 끝낸 일 ${w.done.length}장`}>
                     <div className="stack" aria-hidden="true">
                       {w.done.map((c) => (
                         <span key={c.id} style={{ background: colorOf(c, src.config) }} title={c.title} />
@@ -440,7 +499,6 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
             <section className="block">
               <header className="block-h">
                 <h2>시간 도둑</h2>
-                <p>책의 다섯 시간 도둑 중 기록으로 잴 수 있는 것들이에요. 무엇이 내 시간을 가져갔는지 봐요.</p>
               </header>
               <div className="thief-grid">
                 <article className="tcard">
@@ -521,21 +579,8 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                     <p className="none">계획에 없던 업무가 없었어요.</p>
                   )}
                 </article>
-                <article className="tcard">
-                  <h3>다른 업무로 홀딩된 횟수 {r.interruptCount}</h3>
-                  {r.interruptTop.length ? (
-                    <ul className="rows">
-                      {r.interruptTop.map((x) => (
-                        <li key={x.id}>
-                          <span className="t">{src.state.cards[x.id]?.title}</span>
-                          <span className="v">{x.n}번</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="none">홀딩된 일이 없어요.</p>
-                  )}
-                </article>
+                <HoldCard report={weekTime} />
+                <LaneCard report={weekTime} state={src.state} config={src.config} />
               </div>
             </section>
           </>
@@ -545,8 +590,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
   )
 }
 
-/** 피드백과 측정으로 배운 것을 기반으로 조정하기: 다음 주에 바꿀 것을 적어 둔다 */
-function Adjust({ week, initial, disabled }: { week: number; initial: string; disabled: boolean }) {
+function Adjust({ week, initial, disabled, daily = false }: { week: number; initial: string; disabled: boolean; daily?: boolean }) {
   const { store, toast } = useApp()
   const [text, setText] = useState(initial)
   const [saved, setSaved] = useState(initial)
@@ -554,19 +598,18 @@ function Adjust({ week, initial, disabled }: { week: number; initial: string; di
   const dirty = text.trim() !== saved.trim()
   const save = async () => {
     if (disabled || !dirty) return
-    await store.dispatch({ type: 'reflected', week, text: text.trim() })
+    await store.dispatch(daily ? { type: 'dayNoted', day: week, text: text.trim() } : { type: 'reflected', week, text: text.trim() })
     setSaved(text.trim())
-    toast('다음 주 회고 맨 위에 붙여 둘게요')
+    toast(daily ? '내일 회고 맨 위에 붙여 둘게요' : '다음 주 회고 맨 위에 붙여 둘게요')
   }
   return (
     <section className="block" aria-labelledby="adj-t">
       <header className="block-h">
-        <h2 id="adj-t">다음 주에 바꿀 것</h2>
-        <p>위의 시간 도둑 중 하나를 골라 한 가지만 바꿔 보세요. 적어 둔 것은 다음 주 회고 맨 위에 다시 붙어요.</p>
+        <h2 id="adj-t">{daily ? '내일 먼저 할 것' : '다음 주에 바꿀 것'}</h2>
       </header>
       <div className="adjust-note">
         <label className="k" htmlFor="adj-in">
-          다음 주에 해 볼 것
+          {daily ? '내일 먼저 할 것' : '다음 주에 해 볼 것'}
         </label>
         <textarea
           id="adj-in"
@@ -603,96 +646,347 @@ function Adjust({ week, initial, disabled }: { week: number; initial: string; di
   )
 }
 
-const WD = ['일', '월', '화', '수', '목', '금', '토']
-
-/** 한 주 동안 한 업무를 요일별로 보여 준다. 이동 기록에서 그날 무엇을 했는지 읽는다. */
-function WeekLog({ events, state, config, start }: { events: WorkEvent[]; state: BoardState; config: Config; start: number }) {
-  const days = Array.from({ length: 7 }, (_, i) => start + i * DAY)
-  const statusName = (id: string) => config.statuses.find((s) => s.id === id)?.name ?? ''
-  type Entry = { id: string; acts: string[]; done: boolean; alert: boolean }
-  const byDay = days.map((d) => {
-    const map = new Map<string, Entry>()
-    for (const e of events) {
-      if (e.at < d || e.at >= d + DAY) continue
-      if (!('id' in e) || !state.cards[e.id]) continue
-      let act = ''
-      let done = false
-      let alert = false
-      if (e.type === 'created') act = `${statusName(e.statusId)}에 붙임`
-      else if (e.type === 'moved') {
-        if (e.meaning === 'active') act = '시작'
-        else if (e.meaning === 'waiting') act = e.waitingOn ? `대기: ${e.waitingOn}` : '대기'
-        else if (e.meaning === 'done') {
-          act = '끝냄'
-          done = true
-        } else if (e.meaning === 'queue') act = `${statusName(e.to)}로`
-        else if (e.meaning === 'parked') act = `${statusName(e.to)}로`
-        if (e.reason) {
-          act += ', 한도 넘김'
-          alert = true
-        }
-      } else if (e.type === 'interrupted') {
-        act = '다른 업무로 홀딩'
-        alert = true
-      } else continue
-      const en = map.get(e.id) ?? {
-        id: e.id,
-        acts: [],
-        done: false,
-        alert: false,
-      }
-      if (!en.acts.includes(act)) en.acts.push(act)
-      en.done ||= done
-      en.alert ||= alert
-      map.set(e.id, en)
-    }
-    return [...map.values()]
-  })
-  const touched = new Set(byDay.flat().map((e) => e.id)).size
-  const finished = new Set(
-    byDay
-      .flat()
-      .filter((e) => e.done)
-      .map((e) => e.id),
-  ).size
-  const visibleDays = days.map((d, i) => ({ d, list: byDay[i] })).filter(({ d, list }) => list.length > 0 || ![0, 6].includes(new Date(d).getDay()))
+function TimeSection({ report, config, state, title, totals = true }: { report: TimeReport; config: Config; state: BoardState; title: string; totals?: boolean }) {
+  const { openCard, selectedCard: selected } = useApp()
+  const max = Math.max(1, ...report.cards.map((c) => c.active + c.wait))
+  const done = report.cards.filter((c) => c.done).length
   return (
-    <section className="block" aria-labelledby="log-t">
+    <section className="block">
       <header className="block-h">
-        <h2 id="log-t">이 주에 한 업무</h2>
-        <p>
-          손댄 일 {touched}장, 끝낸 일 {finished}장. ‘끝냄’ 도장이 찍힌 게 끝낸 일이에요.
-        </p>
+        <h2>{title}</h2>
       </header>
-      {touched === 0 ? (
-        <p className="none">이 주에는 기록이 없어요.</p>
+      {totals && (
+      <div className="sum-nums tt-sum">
+        <div>
+          <b>{fmtHours(report.active)}</b>
+          <span>작업</span>
+        </div>
+        <div>
+          <b>{fmtHours(report.wait)}</b>
+          <span>대기</span>
+        </div>
+        <div>
+          <b className={report.holds ? 'bad' : ''}>{report.holds}번</b>
+          <span>홀딩{report.holdMs > 0 ? ` ${fmtHours(report.holdMs)}` : ''}</span>
+        </div>
+        <div>
+          <b>{done}</b>
+          <span>끝낸 일</span>
+        </div>
+      </div>
+      )}
+      {report.cards.length === 0 ? (
+        <p className="none">기록이 없어요.</p>
       ) : (
-        <Timeline
-          data={visibleDays
-            .filter(({ list }) => list.length > 0)
-            .map(({ d, list }) => {
-              const dt = new Date(d)
-              return {
-                key: String(d),
-                title: `${WD[dt.getDay()]}요일`,
-                sub: `${dt.getMonth() + 1}/${dt.getDate()}, ${list.length}장`,
-                content: (
-                  <div className="log-cards">
-                    {list.map((en) => {
-                      const c = state.cards[en.id]
-                      return (
-                        <div key={en.id} className={`log-card ${en.done ? 'done' : ''}`} style={{ background: colorOf(c, config) }}>
-                          <div className="t">{c.title}</div>
-                          <div className={`a ${en.alert ? 'alert' : ''}`}>{en.acts.join(', ')}</div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                ),
-              }
+        <>
+          <div className="tt-legend" aria-hidden="true">
+            <span>
+              <i className="k-active" />
+              작업
+            </span>
+            <span>
+              <i className="k-wait" />
+              대기
+            </span>
+          </div>
+          <div className="tt">
+            {report.cards.map((c) => {
+              const card = state.cards[c.id]
+              const status = config.statuses.find((s) => s.id === card.statusId)?.name ?? ''
+              const parts = [
+                c.active > 0 && `작업 ${fmtHours(c.active)}`,
+                c.wait > 0 && `대기 ${fmtHours(c.wait)}`,
+                c.holds > 0 && `홀딩 ${c.holds}번`,
+              ].filter(Boolean)
+              return (
+                <div key={c.id} className={`tt-row ${selected === c.id ? 'is-sel' : ''}`} role="button" tabIndex={0} onClick={() => openCard(selected === c.id ? null : c.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openCard(c.id))}>
+                  <span className="sw" style={{ background: colorOf(card, config) }} aria-hidden="true" />
+                  <span className="t" title={card.title}>
+                    {card.title}
+                    {c.done ? <DoneCheck className="fin" /> : <small>{status}</small>}
+                    {c.holds > 0 && (
+                      <span className="tt-dots" aria-label={`홀딩 ${c.holds}번`}>
+                        {Array.from({ length: Math.min(c.holds, 6) }).map((_, i) => (
+                          <i key={i} />
+                        ))}
+                      </span>
+                    )}
+                    {c.reasons.length > 0 && <small>{c.reasons.join(', ')}</small>}
+                  </span>
+                  <span className="tt-bar" aria-hidden="true">
+                    <i className="k-active" style={{ width: `${(c.active / max) * 100}%` }} />
+                    <i className="k-wait" style={{ width: `${(c.wait / max) * 100}%` }} />
+                  </span>
+                  <span className="h">{parts.length ? parts.join(', ') : '–'}</span>
+                </div>
+              )
             })}
-        />
+          </div>
+        </>
       )}
     </section>
+  )
+}
+
+type Src = { events: WorkEvent[]; state: BoardState; config: Config }
+
+function DayRetro({ day, now, src }: { day: number; now: number; src: Src }) {
+  const { store } = useApp()
+  const report = timeReport(src.events, src.state, src.config, day, day + DAY, now)
+  const rep = weekReport(src.events, src.state, src.config, day, now, DAY)
+  const overrides = src.events.filter((e): e is Extract<WorkEvent, { type: 'moved' }> => e.type === 'moved' && !!e.reason && e.at >= day && e.at < day + DAY)
+  const arrived = src.events.filter((e) => e.type === 'created' && e.at >= day && e.at < day + DAY && src.state.cards[e.id]).length
+  const noteOf = (d: number) => [...src.events].reverse().find((e) => e.type === 'dayNoted' && e.day === d)
+  const prevNote = noteOf(day - DAY)
+  const prevText = prevNote?.type === 'dayNoted' ? prevNote.text : ''
+  const todayNote = noteOf(day)
+  const keptEv = [...src.events].reverse().find((e) => e.type === 'dayChecked' && e.day === day - DAY)
+  const prevKept = keptEv?.type === 'dayChecked' ? keptEv.result : undefined
+  const done = report.cards.filter((c) => c.done).length
+  return (
+    <>
+      <section className="summary">
+        <div className="sum-nums">
+          <div>
+            <b>
+              <CountUp value={done} />
+            </b>
+            <span>끝낸 일</span>
+          </div>
+          <div>
+            <b className={arrived > done && arrived > 0 ? 'bad' : ''}>
+              <CountUp value={arrived} />
+            </b>
+            <span>들어온 일</span>
+          </div>
+          <div>
+            <b className={report.holds ? 'bad' : ''}>
+              <CountUp value={report.holds} />
+            </b>
+            <span>홀딩</span>
+          </div>
+          <div>
+            <b className={overrides.length ? 'bad' : ''}>
+              <CountUp value={overrides.length} />
+            </b>
+            <span>한도 넘김</span>
+          </div>
+        </div>
+        <ul className="says2">
+          <li className={rep.maxActive > src.config.rules.wipLimit ? '' : 'ok'}>
+            {rep.maxActive > src.config.rules.wipLimit ? `진행 중이 한때 ${rep.maxActive}개까지 열렸어요. 한도는 ${src.config.rules.wipLimit}개예요.` : `진행 중은 한도 ${src.config.rules.wipLimit}개 안에서 움직였어요.`}
+          </li>
+          {arrived > done && <li>끝낸 일보다 들어온 일이 많았어요 ({done}장 끝냄, {arrived}장 들어옴).</li>}
+        </ul>
+      </section>
+      <div className="retro-grid">
+        <div className="rg-main">
+          <TimeSection report={report} config={src.config} state={src.state} title="이 날 한 업무" totals={false} />
+        </div>
+        <aside className="rg-side">
+          {prevText && (
+            <section className="pinned" aria-label="어제 정한 것">
+              <div className={`pin-note ${prevKept ? `kept-${prevKept}` : ''}`}>
+                <span className="k">어제 정한 것</span>
+                <p>{prevText}</p>
+                <div className="kept" role="group" aria-label="지켰나요">
+                  {(['kept', 'partly', 'missed'] as const).map((k) => (
+                    <button key={k} type="button" className={`kept-${k}`} aria-pressed={prevKept === k} aria-label={KEPT_LABEL[k]} title={KEPT_LABEL[k]} onClick={() => void store.dispatch({ type: 'dayChecked', day: day - DAY, result: k })}>
+                      {k === 'kept' ? <IconCheck size={16} stroke={3} /> : k === 'partly' ? <IconTriangle size={14} stroke={2.6} /> : <IconX size={16} stroke={3} />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+          <HoldCard report={report} />
+          <article className="tcard">
+            <h3>한도 넘김 {overrides.length}</h3>
+            {overrides.length ? (
+              <ul className="rows">
+                {overrides.map((o) => (
+                  <li key={o.at}>
+                    <span className="t">{o.reason}</span>
+                    <span className="d">{src.state.cards[o.id]?.title ?? ''}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="none">한도를 지켰어요.</p>
+            )}
+          </article>
+          <Adjust key={day} week={day} daily initial={todayNote?.type === 'dayNoted' ? todayNote.text : ''} disabled={false} />
+        </aside>
+      </div>
+    </>
+  )
+}
+
+const hrs = (ms: number) => Math.round((ms / 3_600_000) * 10) / 10
+
+function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
+  const offs = [6, 5, 4, 3, 2, 1, 0]
+  const days = offs.map((i) => timeReport(src.events, src.state, src.config, day - i * DAY, day - i * DAY + DAY, now))
+  const reps = offs.map((i) => weekReport(src.events, src.state, src.config, day - i * DAY, now, DAY))
+  const r = days[6]
+  const prev = days[5]
+  const w = reps[6]
+  const wPrev = reps[5]
+  const labels = days.map((d) => short(d.start))
+  const doneOf = (x: TimeReport) => x.cards.filter((c) => c.done).length
+  const arrived = (start: number) => src.events.filter((e) => e.type === 'created' && e.at >= start && e.at < start + DAY && src.state.cards[e.id]).length
+  const eff = effOf(r)
+  const flow = (x: WeekReport) => (x.flowTimeMedian == null ? null : Math.round(x.flowTimeMedian * 24 * 10) / 10)
+  const parents = new Set(Object.values(src.state.cards).flatMap((c) => (c.parentId ? [c.parentId] : [])))
+  const touched = r.cards.map((c) => src.state.cards[c.id]).filter(Boolean)
+  const kinds = new Map<string, { name: string; color: string; n: number }>()
+  touched.forEach((c) => {
+    const k = src.config.colors.find((x) => x.id === c.colorId)
+    const g = kinds.get(k?.id ?? 'none') ?? { name: k?.name ?? '색 없음', color: k?.color ?? PAPER, n: 0 }
+    g.n++
+    kinds.set(k?.id ?? 'none', g)
+  })
+  const aging = Object.values(src.state.cards)
+    .filter((c) => !parents.has(c.id) && ['active', 'waiting'].includes(src.config.statuses.find((x) => x.id === c.statusId)?.meaning ?? ''))
+    .sort((a, b) => a.enteredAt - b.enteredAt)
+    .slice(0, 5)
+  return (
+    <section className="block">
+      <header className="block-h">
+        <h2>일간 지표</h2>
+      </header>
+      <div className="metrics2">
+        <Metric name="끝낸 일" ask="얼마나 끝냈나" value={<CountUp value={doneOf(r)} />} unit="장" delta={<Delta now={doneOf(r)} prev={doneOf(prev)} better="up" unit="장" than="어제" />}>
+          <TrendArea name="끝낸 일" labels={labels} values={days.map(doneOf)} fmt={(v) => `${v}장`} />
+        </Metric>
+        <Metric name="들어온 일" ask="새로 붙인 카드" value={<CountUp value={arrived(day)} />} unit="장" tone={arrived(day) > doneOf(r) && arrived(day) > 0 ? 'bad' : ''} delta={<Delta now={arrived(day)} prev={arrived(day - DAY)} better="down" unit="장" than="어제" />}>
+          <TrendArea name="들어온 일" labels={labels} values={offs.map((i) => arrived(day - i * DAY))} fmt={(v) => `${v}장`} />
+        </Metric>
+        <Metric name="작업 시간" ask="실제로 손댄 시간" value={hrs(r.active)} unit="h" delta={<Delta now={hrs(r.active)} prev={hrs(prev.active)} better="up" unit="h" than="어제" />}>
+          <TrendArea name="작업 시간" labels={labels} values={days.map((d) => hrs(d.active))} fmt={(v) => `${v}h`} />
+        </Metric>
+        <Metric name="업무 효율성" ask="작업과 대기 중 작업 비율" value={eff == null ? '–' : eff} unit={eff == null ? undefined : '%'} delta={<Delta now={eff} prev={effOf(prev)} better="up" unit="%" than="어제" />}>
+          <TrendArea name="업무 효율성" labels={labels} values={days.map(effOf)} fmt={(v) => `${v}%`} />
+        </Metric>
+        <Metric name="동시 진행" ask="시작하고 안 끝난 일이 가장 많을 때" value={<CountUp value={w.maxLoad} />} unit="장" tone={w.maxActive > src.config.rules.wipLimit ? 'bad' : ''} delta={<Delta now={w.maxLoad} prev={wPrev.maxLoad} better="down" unit="장" than="어제" />}>
+          <TrendArea name="동시 진행" labels={labels} values={reps.map((x) => x.maxLoad)} fmt={(v) => `${v}장`} />
+        </Metric>
+        <Metric name="걸린 시간" ask="이날 끝낸 일의 시작부터 끝까지" value={flow(w) == null ? '–' : flow(w)} unit={flow(w) == null ? undefined : 'h'} delta={<Delta now={flow(w)} prev={flow(wPrev)} better="down" unit="h" than="어제" />}>
+          <TrendArea name="걸린 시간" labels={labels} values={reps.map(flow)} fmt={(v) => `${v}h`} />
+        </Metric>
+        <Metric name="홀딩" ask="다른 업무로 끊긴 횟수" value={<CountUp value={r.holds} />} unit="번" delta={<Delta now={r.holds} prev={prev.holds} better="down" unit="번" than="어제" />}>
+          <TrendArea name="홀딩" labels={labels} values={days.map((d) => d.holds)} fmt={(v) => `${v}번`} />
+        </Metric>
+        <Metric name="계획에 없던 업무" ask="이날 끼어든 카드" value={<CountUp value={w.interruptions.length} />} unit="장" delta={<Delta now={w.interruptions.length} prev={wPrev.interruptions.length} better="down" unit="장" than="어제" />}>
+          <TrendArea name="계획에 없던 업무" labels={labels} values={reps.map((x) => x.interruptions.length)} fmt={(v) => `${v}장`} />
+        </Metric>
+      </div>
+      <div className="thief-grid">
+        <HoldCard report={r} />
+        <LaneCard report={r} state={src.state} config={src.config} />
+        <article className="tcard">
+          <h3>일 종류</h3>
+          {kinds.size ? (
+            <ul className="rows">
+              {[...kinds.values()]
+                .sort((a, b) => b.n - a.n)
+                .map((g) => (
+                  <li key={g.name}>
+                    <span className="t">
+                      <i className="kind-sw" style={{ background: g.color }} aria-hidden="true" />
+                      {g.name}
+                    </span>
+                    <span className="v">{g.n}장</span>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p className="none">손댄 카드가 없어요.</p>
+          )}
+        </article>
+        <article className="tcard">
+          <h3>오래 진행 중인 일</h3>
+          {aging.length ? (
+            <ul className="rows">
+              {aging.map((c) => (
+                <li key={c.id}>
+                  <span className="t">{c.title}</span>
+                  <span className="d">{src.config.statuses.find((x) => x.id === c.statusId)?.name}</span>
+                  <span className="v">{daysSince(c.enteredAt, now) ? `${daysSince(c.enteredAt, now)}일` : '오늘'}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="none">진행 중인 일이 없어요.</p>
+          )}
+        </article>
+      </div>
+    </section>
+  )
+}
+
+function HoldCard({ report }: { report: TimeReport }) {
+  const rows = report.reasons
+  return (
+    <article className="tcard">
+      <h3>
+        홀딩 {report.holds}번{report.holdMs > 0 && <small> {fmtHours(report.holdMs)}</small>}
+      </h3>
+      {rows.length ? (
+        <ul className="rows">
+          {rows.map((x) => (
+            <li key={x.reason || '__none'}>
+              <span className="t">{x.reason || '사유 없음'}</span>
+              {x.ms > 0 && <span className="d">{fmtHours(x.ms)}</span>}
+              <span className="v">{x.n}번</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="none">홀딩된 일이 없어요.</p>
+      )}
+    </article>
+  )
+}
+
+function LaneCard({ report, state, config }: { report: TimeReport; state: BoardState; config: Config }) {
+  const groups = new Map<string, { name: string; active: number; wait: number; holds: number; done: number }>()
+  for (const c of report.cards) {
+    const lane = config.lanes.find((l) => l.id === state.cards[c.id]?.laneId)
+    const key = lane?.id ?? '__none'
+    const g = groups.get(key) ?? { name: lane?.name ?? '레인 없음', active: 0, wait: 0, holds: 0, done: 0 }
+    g.active += c.active
+    g.wait += c.wait
+    g.holds += c.holds
+    if (c.done) g.done++
+    groups.set(key, g)
+  }
+  const rows = [...groups.values()].filter((g) => g.active + g.wait > 0 || g.holds || g.done).sort((a, b) => b.active + b.wait - (a.active + a.wait))
+  const max = Math.max(1, ...rows.map((g) => g.active + g.wait))
+  return (
+    <article className="tcard">
+      <h3>레인별 시간</h3>
+      {rows.length ? (
+        <ul className="lane-rows">
+          {rows.map((g) => (
+            <li key={g.name}>
+              <span className="t">{g.name}</span>
+              <span className="tt-bar" aria-hidden="true">
+                <i className="k-active" style={{ width: `${(g.active / max) * 100}%` }} />
+                <i className="k-wait" style={{ width: `${(g.wait / max) * 100}%` }} />
+              </span>
+              <span className="h">
+                {fmtHours(g.active + g.wait)}
+                {g.done > 0 && <DoneCheck />}
+                {g.done > 0 && g.done}
+                {g.holds > 0 && <span className="lane-holds">● {g.holds}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="none">기록이 없어요.</p>
+      )}
+    </article>
   )
 }

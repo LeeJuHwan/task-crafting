@@ -11,6 +11,25 @@ export function idsByMeaning(state: BoardState, config: Config, m: Meaning): str
   return config.statuses.filter((s) => s.meaning === m).flatMap((s) => state.columns[s.id] ?? [])
 }
 
+export function isExpedite(card: { priorityId: string | null }, config: Config): boolean {
+  const pid = config.rules.expedite?.priorityId
+  return !!pid && card.priorityId === pid
+}
+
+export function parentIds(state: BoardState): Set<string> {
+  return new Set(Object.values(state.cards).flatMap((c) => (c.parentId && state.cards[c.parentId] ? [c.parentId] : [])))
+}
+
+export function wipIds(state: BoardState, config: Config): string[] {
+  const parents = parentIds(state)
+  return idsByMeaning(state, config, 'active').filter((id) => !parents.has(id) && !isExpedite(state.cards[id], config))
+}
+
+export function expediteIds(state: BoardState, config: Config): string[] {
+  const parents = parentIds(state)
+  return idsByMeaning(state, config, 'active').filter((id) => !parents.has(id) && isExpedite(state.cards[id], config))
+}
+
 export interface FlowSummary {
   active: number
   wipLimit: number
@@ -32,13 +51,14 @@ export function flowSummary(events: WorkEvent[], state: BoardState, config: Conf
     if ((e.type === 'moved' || e.type === 'created') && e.meaning === 'done') doneIds.add(e.id)
     if (e.type === 'created' && state.cards[e.id] && isUnplanned(state.cards[e.id], config)) unplanned++
   }
-  const done = [...doneIds].map((id) => state.cards[id]).filter((c) => c && meaningOf(config, c.statusId) === 'done')
+  const parents = parentIds(state)
+  const done = [...doneIds].map((id) => state.cards[id]).filter((c) => c && !parents.has(c.id) && meaningOf(config, c.statusId) === 'done')
   const open = Object.values(state.cards).filter((c) => {
     const m = meaningOf(config, c.statusId)
     return m === 'queue' || m === 'active'
   })
   return {
-    active: idsByMeaning(state, config, 'active').length,
+    active: wipIds(state, config).length,
     wipLimit: config.rules.wipLimit,
     waiting: waitingIds.length,
     oldestWaitDays: waitingIds.reduce((mx, id) => Math.max(mx, daysSince(state.cards[id].enteredAt, now)), 0),
@@ -49,8 +69,7 @@ export function flowSummary(events: WorkEvent[], state: BoardState, config: Conf
   }
 }
 
-/** 업무 시각화의 시간 도둑. 보드 기록으로 바로 잴 수 있는 네 가지를 계산한다. */
-export type ThiefKey = 'wip' | 'unplanned' | 'waiting' | 'neglected'
+export type ThiefKey = 'wip' | 'unplanned' | 'waiting' | 'neglected' | 'priority'
 
 export interface Thief {
   key: ThiefKey
@@ -58,11 +77,11 @@ export interface Thief {
   value: string
   note: string
   level: 'calm' | 'full' | 'alert'
-  /** 보드에서 강조할 카드 */
   ids: Set<string>
 }
 
 export const NEGLECT_DAYS = 7
+export const PRIORITY_CLASH = 2
 
 export function isNeglected(meaning: Meaning | undefined, age: number, remindAfterDays: number): boolean {
   if (meaning === 'waiting') return age >= remindAfterDays
@@ -74,11 +93,11 @@ export function thieves(events: WorkEvent[], state: BoardState, config: Config, 
   const sum = flowSummary(events, state, config, now)
   const cards = Object.values(state.cards)
   const m = (id: string) => meaningOf(config, state.cards[id].statusId)
-  const open = cards.filter((c) => ['queue', 'active', 'waiting'].includes(meaningOf(config, c.statusId) ?? ''))
+  const parents = parentIds(state)
+  const open = cards.filter((c) => !parents.has(c.id) && ['queue', 'active', 'waiting'].includes(meaningOf(config, c.statusId) ?? ''))
   const activeIds = new Set(idsByMeaning(state, config, 'active'))
   const ws = weekStart(now)
   const unplannedIds = new Set(cards.filter((c) => isUnplanned(c, config) && (m(c.id) !== 'done' || (c.doneAt ?? 0) >= ws) && m(c.id) !== 'parked').map((c) => c.id))
-  // 내가 막힌 일: 대기 칸, 막힘 표시, 아직 안 끝난 선행 작업
   const stuck = open.filter((c) => m(c.id) === 'waiting' || isBlocked(c, config) || pendingAfter(c, state, config).length > 0)
   const blockingMe = open.filter((c) => c.blocking.trim())
   const waitIds = new Set([...stuck, ...blockingMe].map((c) => c.id))
@@ -87,6 +106,8 @@ export function thieves(events: WorkEvent[], state: BoardState, config: Config, 
   const limit = config.rules.wipLimit
   const overCols = config.statuses.filter((st) => st.limit != null && (state.columns[st.id]?.length ?? 0) > st.limit)
   const startedIds = new Set(open.filter((c) => m(c.id) === 'active' || m(c.id) === 'waiting').map((c) => c.id))
+  const topPrio = config.priorities[0]
+  const topIds = new Set(topPrio ? open.filter((c) => c.priorityId === topPrio.id && (m(c.id) === 'queue' || m(c.id) === 'active')).map((c) => c.id) : [])
   return [
     {
       key: 'wip',
@@ -130,6 +151,14 @@ export function thieves(events: WorkEvent[], state: BoardState, config: Config, 
       note: neglectIds.size ? `${NEGLECT_DAYS}일 넘게 같은 칸에 있어요` : '오래 묵은 일이 없어요',
       level: neglectIds.size ? 'alert' : 'calm',
       ids: neglectIds,
+    },
+    {
+      key: 'priority',
+      name: '충돌하는 우선순위',
+      value: topPrio ? `${topIds.size}` : '?',
+      note: !topPrio ? '우선순위 등급이 있어야 셀 수 있어요' : topIds.size > PRIORITY_CLASH ? `${topPrio.name} 카드가 ${topIds.size}장이에요. 무엇부터 할지 정해 주세요` : `${topPrio.name} ${topIds.size}장`,
+      level: !topPrio ? 'calm' : topIds.size > PRIORITY_CLASH ? 'alert' : topIds.size === PRIORITY_CLASH ? 'full' : 'calm',
+      ids: topIds,
     },
   ]
 }

@@ -2,7 +2,6 @@ import { LEGACY_UNPLANNED, type Card, type Config, type WorkEvent } from './type
 
 export interface BoardState {
   cards: Record<string, Card>
-  /** 상태 id → 카드 id 순서 */
   columns: Record<string, string[]>
 }
 
@@ -27,7 +26,6 @@ function remove(list: string[], id: string) {
   if (i >= 0) list.splice(i, 1)
 }
 
-/** 기록 하나를 상태에 적용한다. state를 직접 바꾼다. */
 export function apply(state: BoardState, e: WorkEvent): void {
   switch (e.type) {
     case 'created': {
