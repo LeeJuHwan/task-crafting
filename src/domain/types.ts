@@ -19,13 +19,23 @@ export interface Mark {
 
 export const PALETTE: { name: string; color: string }[] = [
   { name: '노랑', color: '#f7da4d' },
-  { name: '분홍', color: '#f78cbb' },
-  { name: '하늘', color: '#8ccbf5' },
+  { name: '레몬', color: '#fbef8a' },
   { name: '주황', color: '#ffae5c' },
-  { name: '연두', color: '#b6e36a' },
+  { name: '살구', color: '#ffc9a3' },
+  { name: '코랄', color: '#ff9a8a' },
+  { name: '분홍', color: '#f78cbb' },
+  { name: '장미', color: '#f9b8d0' },
   { name: '보라', color: '#c4a8ff' },
+  { name: '라일락', color: '#dcc8ff' },
+  { name: '파랑', color: '#86a8ff' },
+  { name: '하늘', color: '#8ccbf5' },
+  { name: '청록', color: '#6fd3dc' },
   { name: '민트', color: '#7fe0c8' },
+  { name: '연두', color: '#b6e36a' },
+  { name: '올리브', color: '#d4dc8a' },
   { name: '모래', color: '#e2d7bd' },
+  { name: '구름', color: '#d9dde3' },
+  { name: '종이', color: '#f6f3ea' },
 ]
 export const PAPER = '#ece6d3'
 export const LEGACY_UNPLANNED = 'm-unplanned'

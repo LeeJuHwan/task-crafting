@@ -214,6 +214,7 @@ export function RulesView() {
                         role="radio"
                         aria-checked={c.color === p.color}
                         aria-label={p.name}
+                        title={p.name}
                         style={{ background: p.color }}
                         onClick={() => {
                           updColor(i, { color: p.color })
