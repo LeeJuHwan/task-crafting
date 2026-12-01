@@ -8,6 +8,7 @@ import { AppCtx, type AppApi } from '../src/ui/context'
 import { RulesView } from '../src/ui/RulesView'
 import { VaultRepo } from './vaultRepo'
 import { openCardNote, writeRetroNote } from './notes'
+import { askPermission, checkNotify, type NotifyState } from './notify'
 
 const VIEW = 'task-crafting-board'
 const ICON = 'task-crafting'
@@ -18,8 +19,11 @@ const ICON_SVG =
 interface Settings {
   folder: string
   retroNotes: boolean
+  notifyStuck: boolean
+  notifyRetro: boolean
+  notified: NotifyState
 }
-const DEFAULTS: Settings = { folder: 'TaskCrafting', retroNotes: true }
+const DEFAULTS: Settings = { folder: 'TaskCrafting', retroNotes: true, notifyStuck: false, notifyRetro: false, notified: { stuck: {}, retro: 0 } }
 const LEGACY_FOLDERS = ['task-crafting', '흐름']
 
 export default class FlowPlugin extends Plugin {
@@ -31,7 +35,7 @@ export default class FlowPlugin extends Plugin {
 
   async onload() {
     const saved = (await this.loadData()) as Partial<Settings> | null
-    this.settings = { ...DEFAULTS, ...saved }
+    this.settings = { ...DEFAULTS, ...saved, notified: { stuck: {}, retro: 0, ...saved?.notified } }
     let markReady: () => void = () => {}
     const ready = new Promise<void>((r) => (markReady = r))
     this.repo = new VaultRepo(this.app, `${this.settings.folder}/flow.json`, ready)
@@ -79,6 +83,21 @@ export default class FlowPlugin extends Plugin {
           this.seenEvents = this.store.get().events.length
         }),
       )
+
+      const notify = () => {
+        const { notifyStuck: stuck, notifyRetro: retro } = this.settings
+        if (!stuck && !retro) return
+        const changed = checkNotify(this.store, { stuck, retro }, this.settings.notified, Date.now(), {
+          card: (id) => void this.openBoard().then(() => window.setTimeout(() => this.host.events.dispatchEvent(new CustomEvent('open-card', { detail: id })), 60)),
+          retro: () => {
+            this.host.prefs.set('flow:scale', 'day')
+            void this.openView('review')
+          },
+        })
+        if (changed) void this.saveData(this.settings)
+      }
+      notify()
+      this.registerInterval(window.setInterval(notify, 5 * 60_000))
     })
 
     addIcon(ICON, ICON_SVG)
@@ -221,6 +240,24 @@ class FlowSettingTab extends PluginSettingTab {
           await this.plugin.saveData(this.plugin.settings)
         }),
       )
+    new Setting(containerEl).setName('알림').setHeading()
+    const toggleNotify = (key: 'notifyStuck' | 'notifyRetro') => async (v: boolean) => {
+      if (v && !(await askPermission())) {
+        new Notice('알림 권한이 없어요. 시스템 설정에서 Obsidian 알림을 허용해 주세요.')
+        this.display()
+        return
+      }
+      this.plugin.settings[key] = v
+      await this.plugin.saveData(this.plugin.settings)
+    }
+    new Setting(containerEl)
+      .setName('오래 멈춘 일')
+      .setDesc(`대기 칸에 ${this.plugin.store.get().config.rules.remindAfterDays}일 넘게 있는 카드를 업무 시간에 하루 한 번 알려요.`)
+      .addToggle((t) => t.setValue(this.plugin.settings.notifyStuck).onChange(toggleNotify('notifyStuck')))
+    new Setting(containerEl)
+      .setName('하루 마감 회고')
+      .setDesc('업무 시간이 끝날 즈음, 오늘 회고를 아직 안 남겼으면 알려요.')
+      .addToggle((t) => t.setValue(this.plugin.settings.notifyRetro).onChange(toggleNotify('notifyRetro')))
     new Setting(containerEl).setName('내 규칙').setHeading()
     const host = containerEl.createDiv({ cls: 'flow-settings' })
     const api: AppApi = {

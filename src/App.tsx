@@ -93,6 +93,17 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
     })
   }, [])
 
+  useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail
+      if (!store.get().state.cards[id]) return
+      go('board')
+      openCard(id)
+    }
+    host.events.addEventListener('open-card', on)
+    return () => host.events.removeEventListener('open-card', on)
+  }, [host, store, go, openCard])
+
   const api: AppApi = useMemo(
     () => ({
       store,

@@ -42,6 +42,7 @@ You can bind a hotkey to **Add work** in **Settings → Hotkeys**.
 - **Daily and weekly views.** Time per card (work and wait), holds by reason, limit overrides, and a note for tomorrow or next week that you check off with ✓ △ ✕.
 - **Flow metrics.** Throughput, arrivals, flow time, flow load, work time, efficiency, holds, unplanned work, time per lane and work type, with daily and weekly trends.
 - **Work hours.** Work and wait time only count inside your work hours (9–18 on weekdays by default).
+- **Notifications.** Optional desktop notifications for cards stuck in a waiting column and for the end-of-day review. Turn them on in settings.
 
 ## Data
 
