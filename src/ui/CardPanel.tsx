@@ -42,6 +42,8 @@ function describe(e: WorkEvent, config: Config): { text: string; reason?: string
       return { text: `홀딩${e.reason ? `: ${e.reason}` : ''}` }
     case 'interruptRemoved':
       return { text: '홀딩 기록 지움' }
+    case 'overrideRemoved':
+      return { text: '한도 넘김 기록 지움' }
     case 'interruptNoted':
       return { text: `홀딩 사유: ${e.reason || '없음'}${e.minutes ? `, ${fmtMinutes(e.minutes)}` : ''}` }
     case 'reflected':

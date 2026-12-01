@@ -17,7 +17,7 @@ export interface WeekReport {
   planned: number
   unplanned: number
   maxActive: number
-  overrides: { at: number; id: string; reason: string }[]
+  overrides: { at: number; id: string; reason: string; over?: string }[]
   interruptions: Card[]
   leadMedian: number | null
   waits: WaitSpan[]
@@ -32,6 +32,7 @@ export function weekReport(events: WorkEvent[], state: BoardState, config: Confi
   let active = 0
   let maxActive: number | null = null
   const overrides: WeekReport['overrides'] = []
+  const removed = new Set(events.flatMap((e) => (e.type === 'overrideRemoved' ? [`${e.id}:${e.of}`] : [])))
   const interruptions: Card[] = []
   const openWait: Record<string, { at: number; who: string }> = {}
   const waits: WaitSpan[] = []
@@ -63,7 +64,7 @@ export function weekReport(events: WorkEvent[], state: BoardState, config: Confi
       if (next === 'waiting' && prev !== 'waiting') openWait[id] = { at: e.at, who: e.waitingOn ?? state.cards[id]?.waitingOn ?? '' }
       if (e.at >= start) {
         if (next === 'done') doneIds.add(id)
-        if (e.type === 'moved' && e.reason) overrides.push({ at: e.at, id, reason: e.reason })
+        if (e.type === 'moved' && e.reason && e.at < end && !removed.has(`${id}:${e.at}`)) overrides.push({ at: e.at, id, reason: e.reason, over: e.over })
         if (e.type === 'created' && state.cards[id] && isUnplanned(state.cards[id], config)) interruptions.push(state.cards[id])
         maxActive = Math.max(maxActive ?? 0, active)
         maxLoad = Math.max(maxLoad ?? 0, load)

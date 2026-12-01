@@ -27,6 +27,7 @@ export function useActions() {
     if (!toM || !target) return
     if (index == null && fromM === 'waiting' && toM === 'active') index = 0
     let reason: string | undefined
+    let over: string | undefined
     let waitingOn: string | undefined
     let swapped: string | undefined
     const urgent = isExpedite(c, config)
@@ -46,7 +47,10 @@ export function useActions() {
         const queue = config.statuses.find((s) => s.meaning === 'queue')
         if (queue) await store.dispatch({ type: 'moved', id: r.swap, to: queue.id, meaning: 'queue', index: 0 })
         swapped = state.cards[r.swap]?.title
-      } else reason = r.reason
+      } else {
+        reason = r.reason
+        over = wipOver ? `${urgent ? '긴급' : '진행 중'} ${pool.length + 1}/${poolLimit}` : `${target.name} ${(state.columns[to]?.length ?? 0) + 1}/${target.limit}`
+      }
     }
     if (toM === 'waiting') {
       const r = await ask({
@@ -61,7 +65,7 @@ export function useActions() {
       waitingOn = r
     }
     const rect = toM === 'done' ? document.querySelector(`[data-card="${id}"]`)?.getBoundingClientRect() : undefined
-    await store.dispatch({ type: 'moved', id, to, meaning: toM, index, reason, waitingOn, ...(laneChange ? { laneId } : {}) })
+    await store.dispatch({ type: 'moved', id, to, meaning: toM, index, reason, over, waitingOn, ...(laneChange ? { laneId } : {}) })
     if (toM === 'done') {
       const at = rect ?? document.querySelector(`[data-card="${id}"]`)?.getBoundingClientRect()
       if (at) window.dispatchEvent(new CustomEvent('flow:sparkle', { detail: { x: at.left + at.width / 2, y: at.top + at.height / 2 } }))
@@ -154,5 +158,10 @@ export function useActions() {
     toast('홀딩을 지웠어요')
   }
 
-  return { move, create, writeInto, hold, noteHold, removeHold, tidy }
+  async function removeOverride(id: string, of: number) {
+    await store.dispatch({ type: 'overrideRemoved', id, of })
+    toast('한도 넘김 기록을 지웠어요')
+  }
+
+  return { move, create, writeInto, hold, noteHold, removeHold, removeOverride, tidy }
 }

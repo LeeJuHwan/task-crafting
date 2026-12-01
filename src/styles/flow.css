@@ -842,3 +842,6 @@
 .flow .sticky.mini:hover { rotate: 0deg; translate: 0 -2px; }
 .flow-settings-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
 .flow-settings-bar .setting-page-title { font-weight: 600; }
+.flow .ov-at { margin-inline-end: 6px; padding: 1px 6px; border-radius: 5px; background: var(--f-well); font-size: var(--fs-xs); font-weight: 800; color: var(--f-ink2); font-variant-numeric: tabular-nums; }
+.flow .ov-x { grid-column: 2; grid-row: 1 / span 2; width: 22px; height: 22px; border-radius: 6px; font-size: 14px; line-height: 1; color: var(--f-ink3); }
+.flow .ov-x:hover { background: var(--f-well); color: var(--f-ink); }

@@ -101,7 +101,7 @@ export type EditablePatch = Partial<Pick<Card, 'title' | 'waitingOn' | 'blocking
 
 export type WorkEvent =
   | { type: 'created'; at: number; id: string; title: string; kind?: Kind; colorId?: string | null; marks?: string[]; priorityId?: string | null; laneId?: string | null; statusId: string; meaning: Meaning; index?: number; waitingOn?: string }
-  | { type: 'moved'; at: number; id: string; to: string; meaning: Meaning; index?: number; reason?: string; waitingOn?: string; laneId?: string | null }
+  | { type: 'moved'; at: number; id: string; to: string; meaning: Meaning; index?: number; reason?: string; over?: string; waitingOn?: string; laneId?: string | null }
   | { type: 'reordered'; at: number; statusId: string; ids: string[] }
   | { type: 'edited'; at: number; id: string; patch: EditablePatch }
   | { type: 'deleted'; at: number; id: string; snapshot?: Card; index?: number }
@@ -109,6 +109,7 @@ export type WorkEvent =
   | { type: 'interrupted'; at: number; id: string; reason?: string; minutes?: number }
   | { type: 'interruptNoted'; at: number; id: string; of: number; reason?: string; minutes?: number }
   | { type: 'interruptRemoved'; at: number; id: string; of: number }
+  | { type: 'overrideRemoved'; at: number; id: string; of: number }
   | { type: 'reflected'; at: number; week: number; text: string }
   | { type: 'reflectionChecked'; at: number; week: number; result: Kept }
   | { type: 'dayNoted'; at: number; day: number; text: string }

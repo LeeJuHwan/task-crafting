@@ -8,6 +8,7 @@ import { effOf, fmtHours, timeReport, type TimeReport } from '../domain/tracking
 import { useBoard } from '../store/boardStore'
 import { useApp } from './context'
 import { DoneCheck } from './Badges'
+import { useActions } from './actions'
 import { IconCheck, IconTriangle, IconX } from '@tabler/icons-react'
 import { Donut, TrendArea } from '@/components/ui/charts'
 import { CountUp } from '@/components/ui/count-up'
@@ -519,20 +520,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                       </div>
                     )}
                   </div>
-                  {r.overrides.length ? (
-                    <ul className="rows">
-                      {r.overrides.map((o) => (
-                        <li key={o.at}>
-                          <span className="t">{o.reason}</span>
-                          <span className="d">
-                            {src.state.cards[o.id]?.title}, {fmtDate(o.at)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="none">한도를 지켰어요.</p>
-                  )}
+                  <OverrideList items={r.overrides} state={src.state} withDate />
                 </article>
                 <article className="tcard">
                   <h3>의존성과 대기</h3>
@@ -736,7 +724,7 @@ function DayRetro({ day, now, src }: { day: number; now: number; src: Src }) {
   const { store } = useApp()
   const report = timeReport(src.events, src.state, src.config, day, day + DAY, now)
   const rep = weekReport(src.events, src.state, src.config, day, now, DAY)
-  const overrides = src.events.filter((e): e is Extract<WorkEvent, { type: 'moved' }> => e.type === 'moved' && !!e.reason && e.at >= day && e.at < day + DAY)
+  const overrides = rep.overrides
   const arrived = src.events.filter((e) => e.type === 'created' && e.at >= day && e.at < day + DAY && src.state.cards[e.id]).length
   const noteOf = (d: number) => [...src.events].reverse().find((e) => e.type === 'dayNoted' && e.day === d)
   const prevNote = noteOf(day - DAY)
@@ -805,18 +793,7 @@ function DayRetro({ day, now, src }: { day: number; now: number; src: Src }) {
           <StopCard report={report} />
           <article className="tcard">
             <h3>한도 넘김 {overrides.length}</h3>
-            {overrides.length ? (
-              <ul className="rows">
-                {overrides.map((o) => (
-                  <li key={o.at}>
-                    <span className="t">{o.reason}</span>
-                    <span className="d">{src.state.cards[o.id]?.title ?? ''}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="none">한도를 지켰어요.</p>
-            )}
+            <OverrideList items={overrides} state={src.state} />
           </article>
           <Adjust key={day} week={day} daily initial={todayNote?.type === 'dayNoted' ? todayNote.text : ''} disabled={false} />
         </aside>
@@ -926,6 +903,30 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
         </article>
       </div>
     </section>
+  )
+}
+
+function OverrideList({ items, state, withDate = false }: { items: WeekReport['overrides']; state: BoardState; withDate?: boolean }) {
+  const { removeOverride } = useActions()
+  if (!items.length) return <p className="none">한도를 지켰어요.</p>
+  return (
+    <ul className="rows ov-rows">
+      {items.map((o) => (
+        <li key={`${o.id}:${o.at}`}>
+          <span className="t">
+            {o.over && <span className="ov-at">{o.over}</span>}
+            {o.reason}
+          </span>
+          <span className="d">
+            {state.cards[o.id]?.title ?? ''}
+            {withDate && `, ${fmtDate(o.at)}`}
+          </span>
+          <button type="button" className="ov-x" aria-label="이 기록 지우기" title="지우기" onClick={() => void removeOverride(o.id, o.at)}>
+            ×
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 
