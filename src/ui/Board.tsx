@@ -36,6 +36,7 @@ interface Draft {
   marks: string[]
 }
 
+const WAIT_MINI_AFTER = 3
 const BACKLOG_SHOWN = 8
 
 const THIEF_ICON: Record<ThiefKey, typeof IconStack2> = { wip: IconStack2, unplanned: IconBolt, waiting: IconLink, neglected: IconHourglass, priority: IconArrowsSort }
@@ -565,11 +566,12 @@ function Cell(props: {
   const canWrite = s.meaning !== 'done'
   const shown = s.meaning === 'parked' ? ids.slice(0, BACKLOG_SHOWN) : ids
   const writingHere = props.draft?.statusId === s.id && props.draft.laneId === props.laneId
+  const mini = s.meaning === 'done' || (s.meaning === 'waiting' && ids.length > WAIT_MINI_AFTER)
   return (
     <section
       ref={setNodeRef}
       style={props.style}
-      className={`cell m-${s.meaning} ${isOver ? 'over' : ''} ${props.shaking ? 'shake' : ''} ${props.slim ? 'slim' : ''}`}
+      className={`cell m-${s.meaning} ${mini ? 'is-mini' : ''} ${isOver ? 'over' : ''} ${props.shaking ? 'shake' : ''} ${props.slim ? 'slim' : ''}`}
       aria-label={props.hasLanes ? `${s.name}` : s.name}
       onDoubleClick={(e) => {
         if (!canWrite || (e.target as HTMLElement).closest('[data-card], .sticky, button, textarea, .pickbar')) return
@@ -586,7 +588,7 @@ function Cell(props: {
                 key={id}
                 card={c}
                 compact={s.meaning === 'parked'}
-                mini={s.meaning === 'done' || s.meaning === 'waiting'}
+                mini={mini}
                 info={props.infoOf(id)}
                 colors={props.colors}
                 allMarks={props.allMarks}
