@@ -1,5 +1,4 @@
 import type { BoardState } from './reduce'
-import { forMetrics } from './imported'
 import { DAY, dayStart } from './time'
 import { DEFAULT_WORK_HOURS, type Config, type Meaning, type WorkEvent, type WorkHours } from './types'
 
@@ -71,7 +70,6 @@ export interface TimeReport {
 
 export function timeReport(events: WorkEvent[], state: BoardState, config: Config, start: number, end: number, now: number): TimeReport {
   const until = Math.min(end, now)
-  events = forMetrics(events)
   const wh = config.rules.workHours ?? DEFAULT_WORK_HOURS
   const seg: Record<string, { meaning: Meaning | null; since: number; label: string }> = {}
   const stopMap = new Map<string, { ids: Set<string>; ms: number }>()

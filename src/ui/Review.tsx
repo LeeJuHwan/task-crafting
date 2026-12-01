@@ -725,7 +725,7 @@ function DayRetro({ day, now, src }: { day: number; now: number; src: Src }) {
   const report = timeReport(src.events, src.state, src.config, day, day + DAY, now)
   const rep = weekReport(src.events, src.state, src.config, day, now, DAY)
   const overrides = rep.overrides
-  const arrived = src.events.filter((e) => e.type === 'created' && e.importedAt == null && e.at >= day && e.at < day + DAY && src.state.cards[e.id]).length
+  const arrived = src.events.filter((e) => e.type === 'created' && e.at >= day && e.at < day + DAY && src.state.cards[e.id]).length
   const noteOf = (d: number) => [...src.events].reverse().find((e) => e.type === 'dayNoted' && e.day === d)
   const prevNote = noteOf(day - DAY)
   const prevText = prevNote?.type === 'dayNoted' ? prevNote.text : ''
@@ -814,7 +814,7 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
   const wPrev = reps[5]
   const labels = days.map((d) => short(d.start))
   const doneOf = (x: TimeReport) => x.cards.filter((c) => c.done).length
-  const arrived = (start: number) => src.events.filter((e) => e.type === 'created' && e.importedAt == null && e.at >= start && e.at < start + DAY && src.state.cards[e.id]).length
+  const arrived = (start: number) => src.events.filter((e) => e.type === 'created' && e.at >= start && e.at < start + DAY && src.state.cards[e.id]).length
   const eff = effOf(r)
   const flow = (x: WeekReport) => (x.flowTimeMedian == null ? null : Math.round(x.flowTimeMedian * 24 * 10) / 10)
   const parents = new Set(Object.values(src.state.cards).flatMap((c) => (c.parentId ? [c.parentId] : [])))

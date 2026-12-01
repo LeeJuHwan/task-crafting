@@ -46,7 +46,6 @@ export function apply(state: BoardState, e: WorkEvent): void {
         blocking: '',
         note: '',
         createdAt: e.at,
-        ...(e.importedAt != null ? { importedAt: e.importedAt } : {}),
         enteredAt: e.at,
         doneAt: e.meaning === 'done' ? e.at : null,
       }

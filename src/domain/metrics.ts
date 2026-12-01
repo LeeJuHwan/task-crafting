@@ -1,4 +1,3 @@
-import { forMetrics, isImport } from './imported'
 import type { BoardState } from './reduce'
 import type { Config, Meaning, WorkEvent } from './types'
 import { daysSince, weekStart } from './time'
@@ -44,14 +43,13 @@ export interface FlowSummary {
 
 export function flowSummary(events: WorkEvent[], state: BoardState, config: Config, now: number): FlowSummary {
   const ws = weekStart(now)
-  events = forMetrics(events)
   const waitingIds = idsByMeaning(state, config, 'waiting')
   const doneIds = new Set<string>()
   let unplanned = 0
   for (const e of events) {
     if (e.at < ws) continue
-    if ((e.type === 'moved' || e.type === 'created') && e.meaning === 'done' && !isImport(e)) doneIds.add(e.id)
-    if (e.type === 'created' && !isImport(e) && state.cards[e.id] && isUnplanned(state.cards[e.id], config)) unplanned++
+    if ((e.type === 'moved' || e.type === 'created') && e.meaning === 'done') doneIds.add(e.id)
+    if (e.type === 'created' && state.cards[e.id] && isUnplanned(state.cards[e.id], config)) unplanned++
   }
   const parents = parentIds(state)
   const done = [...doneIds].map((id) => state.cards[id]).filter((c) => c && !parents.has(c.id) && meaningOf(config, c.statusId) === 'done')

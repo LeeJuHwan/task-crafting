@@ -2,7 +2,6 @@ import type { BoardState } from './reduce'
 import type { Card, Config, WorkEvent } from './types'
 import { isUnplanned } from './marks'
 import { DAY } from './time'
-import { forMetrics, isImport } from './imported'
 
 export interface WaitSpan {
   id: string
@@ -28,7 +27,6 @@ export interface WeekReport {
 
 export function weekReport(events: WorkEvent[], state: BoardState, config: Config, start: number, now: number, span = 7 * DAY): WeekReport {
   const end = start + span
-  events = forMetrics(events)
   const doneIds = new Set<string>()
   const where: Record<string, string> = {}
   let active = 0
@@ -65,9 +63,9 @@ export function weekReport(events: WorkEvent[], state: BoardState, config: Confi
       }
       if (next === 'waiting' && prev !== 'waiting') openWait[id] = { at: e.at, who: e.waitingOn ?? state.cards[id]?.waitingOn ?? '' }
       if (e.at >= start) {
-        if (next === 'done' && !isImport(e)) doneIds.add(id)
+        if (next === 'done') doneIds.add(id)
         if (e.type === 'moved' && e.reason && e.at < end && !removed.has(`${id}:${e.at}`)) overrides.push({ at: e.at, id, reason: e.reason, over: e.over })
-        if (e.type === 'created' && !isImport(e) && state.cards[id] && isUnplanned(state.cards[id], config)) interruptions.push(state.cards[id])
+        if (e.type === 'created' && state.cards[id] && isUnplanned(state.cards[id], config)) interruptions.push(state.cards[id])
         maxActive = Math.max(maxActive ?? 0, active)
         maxLoad = Math.max(maxLoad ?? 0, load)
       }
@@ -89,10 +87,9 @@ export function weekReport(events: WorkEvent[], state: BoardState, config: Confi
   const parents = new Set(Object.values(state.cards).flatMap((c) => (c.parentId ? [c.parentId] : [])))
   const done = [...doneIds].map((id) => state.cards[id]).filter((c): c is Card => !!c && !parents.has(c.id) && c.doneAt != null && c.doneAt >= start && c.doneAt < end)
   done.sort((a, b) => (a.doneAt ?? 0) - (b.doneAt ?? 0))
-  const native = done.filter((c) => c.importedAt == null)
-  const leads = native.map((c) => ((c.doneAt ?? 0) - c.createdAt) / DAY).sort((a, b) => a - b)
+  const leads = done.map((c) => ((c.doneAt ?? 0) - c.createdAt) / DAY).sort((a, b) => a - b)
   const planned = done.filter((c) => !isUnplanned(c, config)).length
-  const flows = native.map((c) => ((c.doneAt ?? 0) - (firstStart[c.id] ?? c.createdAt)) / DAY).sort((a, b) => a - b)
+  const flows = done.map((c) => ((c.doneAt ?? 0) - (firstStart[c.id] ?? c.createdAt)) / DAY).sort((a, b) => a - b)
   return {
     start,
     end,

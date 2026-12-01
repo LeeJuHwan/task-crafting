@@ -103,7 +103,6 @@ export interface Card {
   notePath?: string
   emoji?: string
   createdAt: number
-  importedAt?: number
   enteredAt: number
   doneAt: number | null
 }
@@ -111,7 +110,7 @@ export interface Card {
 export type EditablePatch = Partial<Pick<Card, 'title' | 'waitingOn' | 'blocking' | 'note' | 'colorId' | 'marks' | 'after' | 'laneId' | 'parentId' | 'ref' | 'due' | 'priorityId' | 'notePath' | 'emoji'>> & { kind?: Kind }
 
 export type WorkEvent =
-  | { type: 'created'; at: number; id: string; title: string; kind?: Kind; colorId?: string | null; marks?: string[]; priorityId?: string | null; laneId?: string | null; statusId: string; meaning: Meaning; index?: number; waitingOn?: string; importedAt?: number }
+  | { type: 'created'; at: number; id: string; title: string; kind?: Kind; colorId?: string | null; marks?: string[]; priorityId?: string | null; laneId?: string | null; statusId: string; meaning: Meaning; index?: number; waitingOn?: string }
   | { type: 'moved'; at: number; id: string; to: string; meaning: Meaning; index?: number; reason?: string; over?: string; waitingOn?: string; laneId?: string | null }
   | { type: 'reordered'; at: number; statusId: string; ids: string[] }
   | { type: 'edited'; at: number; id: string; patch: EditablePatch }
