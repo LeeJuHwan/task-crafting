@@ -166,6 +166,9 @@ class FlowView extends ItemView {
     this.contentEl.addClass('flow-view-content')
     this.root = createRoot(this.contentEl)
     this.registerDomEvent(this.contentEl, 'mouseover', (e) => e.stopPropagation())
+    this.registerDomEvent(this.contentEl, 'keydown', (e) => {
+      if (e.key === 'Escape') e.stopPropagation()
+    })
     this.root.render(
       <MotionConfig reducedMotion="user">
         <App_ store={this.plugin.store} host={this.plugin.host} />

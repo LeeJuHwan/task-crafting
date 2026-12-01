@@ -9,10 +9,10 @@ export function EmojiPicker({ value, onChange, label }: { value?: string; onChan
     const onDown = (e: MouseEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false)
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
+    document.addEventListener('keydown', onKey, true)
     return () => {
       document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('keydown', onKey, true)
     }
   }, [open])
   const pick = (v: string | undefined) => {
