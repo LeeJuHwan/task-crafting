@@ -13,6 +13,7 @@ import { uid, useBoard } from '../store/boardStore'
 import { useActions } from './actions'
 import { DoneCheck } from './Badges'
 import { EMOJIS } from './emojis'
+import { EmojiPicker } from './EmojiPicker'
 import { CardPicker } from './CardPicker'
 import { useApp } from './context'
 
@@ -254,11 +255,12 @@ export function CardPanel({ id }: { id: string }) {
           <section className="pf">
             <h3 className="pf-t">이모지</h3>
             <div className="emo-row">
-              {EMOJIS.map((x) => (
+              {[...EMOJIS, ...(c.emoji && !EMOJIS.includes(c.emoji) ? [c.emoji] : [])].map((x) => (
                 <button key={x} type="button" className="emo" aria-pressed={c.emoji === x} onClick={() => edit({ emoji: c.emoji === x ? '' : x })}>
                   {x}
                 </button>
               ))}
+              <EmojiPicker value={c.emoji || undefined} label="이모지 더 보기" trigger="＋" onChange={(v) => edit({ emoji: v ?? '' })} />
             </div>
           </section>
 
