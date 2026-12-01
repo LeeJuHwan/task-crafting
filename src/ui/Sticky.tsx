@@ -38,6 +38,11 @@ export function StickyView(p: ViewProps) {
   if (p.mini) {
     return (
       <div className={`sticky mini ${p.selected ? 'is-sel' : ''} ${p.dim ? 'dim' : ''} ${p.overlay ? 'is-overlay' : ''}`} style={{ background: p.info.bg, ['--tilt' as string]: `${tiltOf(p.card.id) * 2}deg` }} title={p.card.title}>
+        {p.card.emoji && (
+          <span className="emo-sticker" aria-label={`이모지 ${p.card.emoji}`}>
+            {p.card.emoji}
+          </span>
+        )}
         <span className="st-title">{p.card.title}</span>
         {p.meaning === 'waiting' ? (
           <span className="mini-wait">
