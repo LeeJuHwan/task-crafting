@@ -1,11 +1,12 @@
-import { meaningOf, idsByMeaning } from '../domain/metrics'
+import { expediteIds, isExpedite, meaningOf, wipIds } from '../domain/metrics'
 import { uid } from '../store/boardStore'
+import { holdsOf } from '../domain/tracking'
+import { eul } from '../domain/josa'
 import { useApp } from './context'
 
 export function useActions() {
-  const { store, ask, toast, shakeActive } = useApp()
+  const { store, ask, askOver, askHoldNote, toast, shakeActive } = useApp()
 
-  /** 카드를 옮긴다. laneId를 주면 가로 레인도 바꾼다. 진행 한도와 칸 한도를 넘기면 이유를 묻는다. */
   async function move(id: string, to: string, index?: number, laneId?: string | null) {
     const { state, config } = store.get()
     const c = state.cards[id]
@@ -24,30 +25,33 @@ export function useActions() {
     const toM = meaningOf(config, to)
     const target = config.statuses.find((s) => s.id === to)
     if (!toM || !target) return
-    // 대기에서 돌아온 일은 끝내기에 가장 가까우니 끝낼 순서 맨 위로 온다
     if (index == null && fromM === 'waiting' && toM === 'active') index = 0
     let reason: string | undefined
     let waitingOn: string | undefined
-    const over: string[] = []
-    if (toM === 'active' && fromM !== 'active') {
-      const active = idsByMeaning(state, config, 'active').length
-      if (active >= config.rules.wipLimit) over.push(`작업 중 전체 ${active}/${config.rules.wipLimit}`)
-    }
-    if (target.limit != null && (state.columns[to]?.length ?? 0) >= target.limit) over.push(`${target.name} ${state.columns[to]?.length ?? 0}/${target.limit}`)
-    if (over.length) {
+    let swapped: string | undefined
+    const urgent = isExpedite(c, config)
+    const pool = urgent ? expediteIds(state, config) : wipIds(state, config)
+    const poolLimit = urgent ? (config.rules.expedite?.limit ?? 1) : config.rules.wipLimit
+    const wipOver = toM === 'active' && fromM !== 'active' && pool.length >= poolLimit
+    const colOver = target.limit != null && (state.columns[to]?.length ?? 0) >= target.limit
+    if (wipOver || colOver) {
       shakeActive()
-      const r = await ask({
-        title: `한도가 꽉 찼어요 (${over.join(', ')})`,
-        body: '하던 일을 먼저 끝내는 게 흐름을 지키는 길이에요. 그래도 지금 넣어야 한다면 이유를 적어 주세요. 이유는 회고에 남아요.',
-        ok: '이유 적고 옮기기',
+      const r = await askOver({
+        sub: wipOver ? `${urgent ? '긴급' : '진행 중'} ${pool.length}/${poolLimit}` : `${target.name} ${state.columns[to]?.length ?? 0}/${target.limit}`,
+        cardIds: wipOver ? pool : (state.columns[to] ?? []),
+        allowReason: true,
       })
-      if (r == null) return
-      reason = r
+      if (!r) return
+      if ('swap' in r) {
+        const queue = config.statuses.find((s) => s.meaning === 'queue')
+        if (queue) await store.dispatch({ type: 'moved', id: r.swap, to: queue.id, meaning: 'queue', index: 0 })
+        swapped = state.cards[r.swap]?.title
+      } else reason = r.reason
     }
     if (toM === 'waiting') {
       const r = await ask({
         title: '무엇을 기다리나요?',
-        body: '코드리뷰, DDL 승인처럼 기다리는 것을 적어 두면 며칠째 기다리는지 보여요.',
+        body: '기다리는 것을 적어 주세요. 예: 코드 리뷰, DDL 승인',
         suggestions: [...new Set(Object.values(state.cards).map((x) => x.waitingOn.trim()).filter(Boolean))],
         value: c.waitingOn,
         ok: `${target.name}에 두기`,
@@ -61,12 +65,26 @@ export function useActions() {
       const at = rect ?? document.querySelector(`[data-card="${id}"]`)?.getBoundingClientRect()
       if (at) window.dispatchEvent(new CustomEvent('flow:sparkle', { detail: { x: at.left + at.width / 2, y: at.top + at.height / 2 } }))
     }
-    if (toM === 'done') toast('끝냈어요')
+    const parentDone = toM === 'done' ? await completeParent(c.parentId) : null
+    if (parentDone) toast(`${eul(`‘${parentDone.title}’`)} 완료로 옮겼어요`, { label: '되돌리기', run: () => void store.dispatch({ type: 'moved', id: parentDone.id, to: parentDone.from, meaning: meaningOf(store.get().config, parentDone.from) ?? 'queue' }) })
+    else if (toM === 'done') toast('끝냈어요')
     else if (fromM === 'parked' && toM === 'queue') toast('약속선을 넘었어요. 이제 하기로 한 일이에요')
-    else if (reason) toast('한도를 넘겨 옮겼어요. 이유를 기록했어요')
+    else if (swapped) toast(`${eul(`‘${swapped}’`)} 할 일로 돌렸어요`)
+    else if (reason) toast('이유를 남기고 넣었어요')
   }
 
-  async function create(titles: string[], colorId: string | null, marks: string[], startNow: boolean, priorityId: string | null = null) {
+  async function completeParent(pid: string | null): Promise<{ id: string; title: string; from: string } | null> {
+    const { state, config } = store.get()
+    const p = pid ? state.cards[pid] : null
+    const done = config.statuses.find((s) => s.meaning === 'done')
+    if (!p || !done || meaningOf(config, p.statusId) === 'done') return null
+    const kids = Object.values(state.cards).filter((k) => k.parentId === p.id)
+    if (!kids.length || kids.some((k) => meaningOf(config, k.statusId) !== 'done')) return null
+    await store.dispatch({ type: 'moved', id: p.id, to: done.id, meaning: 'done' })
+    return { id: p.id, title: p.title, from: p.statusId }
+  }
+
+  async function create(titles: string[], colorId: string | null, marks: string[], startNow: boolean, priorityId: string | null = null, laneId: string | null = null) {
     const { config } = store.get()
     const queue = config.statuses.find((s) => s.meaning === 'queue')
     if (!queue) return
@@ -74,14 +92,13 @@ export function useActions() {
     for (const t of titles) {
       const id = uid()
       ids.push(id)
-      await store.dispatch({ type: 'created', id, title: t, colorId, marks, priorityId, statusId: queue.id, meaning: 'queue' })
+      await store.dispatch({ type: 'created', id, title: t, colorId, marks, priorityId, laneId, statusId: queue.id, meaning: 'queue' })
     }
     const active = config.statuses.find((s) => s.meaning === 'active')
     if (startNow && active && ids.length === 1) await move(ids[0], active.id)
     else toast(ids.length > 1 ? `${queue.name}에 ${ids.length}장 붙였어요` : `${queue.name}에 붙였어요`)
   }
 
-  /** 보드 위에서 적은 스티키를 해당 칸에 붙인다. 작업 중·대기 칸이면 규칙을 거친다. */
   async function writeInto(statusId: string, title: string, colorId: string | null, marks: string[], laneId: string | null = null): Promise<boolean> {
     const { config } = store.get()
     const queue = config.statuses.find((s) => s.meaning === 'queue')
@@ -98,5 +115,38 @@ export function useActions() {
     return true
   }
 
-  return { move, create, writeInto }
+  async function noteHold(id: string, of: number) {
+    const { events } = store.get()
+    const all = holdsOf(events)
+    const cur = all.find((h) => h.id === id && h.at === of)
+    if (!cur) return
+    const used = [...new Set(all.map((h) => h.reason).filter(Boolean).reverse())]
+    const v = await askHoldNote(used, { reason: cur.reason, minutes: cur.minutes })
+    if (!v) return
+    await store.dispatch({ type: 'interruptNoted', id, of, reason: v.reason, minutes: v.minutes ?? 0 })
+  }
+
+  async function hold(id: string) {
+    const e = await store.dispatch({ type: 'interrupted', id })
+    toast('홀딩 +1', { label: '사유 적기', run: () => void noteHold(id, e.at) })
+  }
+
+  async function tidy(statusId: string) {
+    const { state, config } = store.get()
+    const st = config.statuses.find((s) => s.id === statusId)
+    if (!st) return
+    const shared = st.meaning === 'active' && st.limit == null
+    const urgentLimit = config.rules.expedite?.limit ?? 1
+    const urgentOver = shared && wipIds(state, config).length <= config.rules.wipLimit && expediteIds(state, config).length > urgentLimit
+    const ids = urgentOver ? expediteIds(state, config) : shared ? wipIds(state, config) : (state.columns[statusId] ?? [])
+    const limit = urgentOver ? urgentLimit : shared ? config.rules.wipLimit : (st.limit ?? Infinity)
+    const r = await askOver({ sub: `${urgentOver ? '긴급' : shared ? '진행 중' : st.name} ${ids.length}/${limit}`, cardIds: ids, allowReason: false })
+    if (!r || !('swap' in r)) return
+    const queue = config.statuses.find((s) => s.meaning === 'queue')
+    if (!queue) return
+    await store.dispatch({ type: 'moved', id: r.swap, to: queue.id, meaning: 'queue', index: 0 })
+    toast(`${eul(`‘${state.cards[r.swap]?.title ?? ''}’`)} 할 일로 돌렸어요`)
+  }
+
+  return { move, create, writeInto, hold, noteHold, tidy }
 }

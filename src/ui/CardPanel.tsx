@@ -8,8 +8,12 @@ import { meaningOf } from '../domain/metrics'
 import { colorOf, dependents } from '../domain/marks'
 import { daysSince, fmtDate, fmtDateTime } from '../domain/time'
 import { PAPER, type Config, type EditablePatch, type WorkEvent } from '../domain/types'
-import { useBoard } from '../store/boardStore'
+import { fmtMinutes, holdsOf } from '../domain/tracking'
+import { uid, useBoard } from '../store/boardStore'
 import { useActions } from './actions'
+import { DoneCheck } from './Badges'
+import { EMOJIS } from './emojis'
+import { CardPicker } from './CardPicker'
 import { useApp } from './context'
 
 function describe(e: WorkEvent, config: Config): { text: string; reason?: string } {
@@ -24,7 +28,7 @@ function describe(e: WorkEvent, config: Config): { text: string; reason?: string
         text:
           '수정: ' +
           Object.keys(e.patch)
-            .map((k) => ({ title: '제목', kind: '유형', waitingOn: '기다리는 것', blocking: '나를 기다리는 사람', note: '메모', colorId: '스티키 색', marks: '표시', after: '먼저 끝나야 하는 일', laneId: '레인', parentId: '상위 업무', ref: '카드 ID', due: '종료일', priorityId: '우선순위', notePath: '노트' })[k] ?? k)
+            .map((k) => ({ title: '제목', kind: '유형', waitingOn: '기다리는 것', blocking: '나를 기다리는 사람', note: '메모', colorId: '스티키 색', marks: '표시', after: '먼저 끝나야 하는 일', laneId: '레인', parentId: '상위 업무', ref: '카드 ID', due: '종료일', priorityId: '우선순위', notePath: '노트', emoji: '이모지' })[k] ?? k)
             .join(', '),
       }
     case 'reordered':
@@ -34,8 +38,13 @@ function describe(e: WorkEvent, config: Config): { text: string; reason?: string
     case 'restored':
       return { text: '되살림' }
     case 'interrupted':
-      return { text: '다른 업무로 홀딩됨' }
+      return { text: `홀딩${e.reason ? `: ${e.reason}` : ''}` }
+    case 'interruptNoted':
+      return { text: `홀딩 사유: ${e.reason || '없음'}${e.minutes ? `, ${fmtMinutes(e.minutes)}` : ''}` }
     case 'reflected':
+    case 'reflectionChecked':
+    case 'dayNoted':
+    case 'dayChecked':
       return { text: '' }
   }
 }
@@ -43,7 +52,7 @@ function describe(e: WorkEvent, config: Config): { text: string; reason?: string
 export function CardPanel({ id }: { id: string }) {
   const { store, openCard, toast, host } = useApp()
   const { state, config, events } = useBoard(store)
-  const { move } = useActions()
+  const { move, hold, noteHold } = useActions()
   const c = state.cards[id]
   const [draft, setDraft] = useState({ title: '', waitingOn: '', blocking: '', note: '', ref: '' })
   const [confirmDel, setConfirmDel] = useState(false)
@@ -51,7 +60,6 @@ export function CardPanel({ id }: { id: string }) {
   const titleRef = useRef<HTMLTextAreaElement>(null)
   useEffect(() => headRef.current?.focus(), [id])
 
-  // 카드 내용이 바뀌면 고치던 칸을 새 내용으로 맞춘다
   const cTitle = c?.title ?? ''
   const cWaiting = c?.waitingOn ?? ''
   const cBlocking = c?.blocking ?? ''
@@ -63,10 +71,25 @@ export function CardPanel({ id }: { id: string }) {
   }, [id, cTitle, cWaiting, cBlocking, cNote, cRef])
 
   if (!c) return null
+  const myHolds = holdsOf(events).filter((h) => h.id === id)
+  const holdMinutes = myHolds.reduce((n, h) => n + (h.minutes ?? 0), 0)
   const meaning = meaningOf(config, c.statusId)
   const status = config.statuses.find((s) => s.id === c.statusId)
   const deps = dependents(c, state)
   const kids = Object.values(state.cards).filter((x) => x.parentId === id)
+  const below = new Set<string>()
+  const walk = (pid: string) => Object.values(state.cards).forEach((x) => x.parentId === pid && !below.has(x.id) && (below.add(x.id), walk(x.id)))
+  walk(id)
+  const above = new Set<string>()
+  for (let p = c.parentId; p && !above.has(p); p = state.cards[p]?.parentId ?? null) above.add(p)
+  const addChild = async (title: string) => {
+    const queue = config.statuses.find((x) => x.meaning === 'queue')
+    if (!queue) return
+    const kid = uid()
+    await store.dispatch({ type: 'created', id: kid, title, colorId: c.colorId, marks: [], priorityId: c.priorityId, laneId: c.laneId, statusId: queue.id, meaning: 'queue' })
+    await store.dispatch({ type: 'edited', id: kid, patch: { parentId: id } })
+    toast(`하위 업무를 ${queue.name}에 붙였어요`)
+  }
   const parent = c.parentId ? state.cards[c.parentId] : undefined
   const started = events.find((e) => (e.type === 'moved' || e.type === 'created') && e.id === id && (e.meaning === 'active' || e.meaning === 'waiting'))?.at
   const hist = events.filter((e) => 'id' in e && e.id === id).reverse()
@@ -82,8 +105,8 @@ export function CardPanel({ id }: { id: string }) {
     edit({ [k]: v })
   }
   const pendingAfter = c.after.filter((a) => state.cards[a] && meaningOf(config, state.cards[a].statusId) !== 'done')
-  const linkSummary = [parent && `상위: ${parent.title}`, c.after.length > 0 && `먼저 할 일 ${pendingAfter.length}/${c.after.length}`, deps.length > 0 && `기다리는 일 ${deps.length}`, c.blocking && `나를 기다림: ${c.blocking}`].filter(Boolean).join(' · ') || '없음'
-  const infoSummary = [c.ref, c.due && `마감 ${c.due.slice(5).replace('-', '/')}`, config.lanes.find((l) => l.id === c.laneId)?.name].filter(Boolean).join(' · ') || '없음'
+  const linkSummary = [parent && `상위: ${parent.title}`, c.after.length > 0 && `먼저 할 일 ${pendingAfter.length}/${c.after.length}`, deps.length > 0 && `기다리는 일 ${deps.length}`, c.blocking && `나를 기다림: ${c.blocking}`].filter(Boolean).join(', ') || '없음'
+  const infoSummary = [c.ref, c.due && `마감 ${c.due.slice(5).replace('-', '/')}`, config.lanes.find((l) => l.id === c.laneId)?.name].filter(Boolean).join(', ') || '없음'
 
   return (
     <motion.aside
@@ -102,7 +125,11 @@ export function CardPanel({ id }: { id: string }) {
           <i style={{ background: bg }} />
           {status?.name}
         </span>
-        <span className={`ph-age ${age >= 7 && meaning !== 'done' && meaning !== 'parked' ? 'old' : ''}`}>{meaning === 'done' ? (c.doneAt ? `${fmtDate(c.doneAt)} 끝냄` : '끝냄') : age ? `${age}일째` : '오늘부터'}</span>
+        <span className={`ph-age ${age >= 7 && meaning !== 'done' && meaning !== 'parked' ? 'old' : ''}`}>{meaning === 'done' ? (
+          <>
+            <DoneCheck /> {c.doneAt ? fmtDate(c.doneAt) : ''}
+          </>
+        ) : age ? `${age}일째` : '오늘부터'}</span>
         <button className="x" type="button" onClick={() => openCard(null)} aria-label="닫기">
           ×
         </button>
@@ -134,7 +161,11 @@ export function CardPanel({ id }: { id: string }) {
             <div className="ps-foot">
               <span>붙인 날 {fmtDate(c.createdAt)}</span>
               {started && <span>시작 {fmtDate(started)}</span>}
-              {c.doneAt && <span>끝냄 {fmtDate(c.doneAt)}</span>}
+              {c.doneAt && (
+                <span>
+                  <DoneCheck /> {fmtDate(c.doneAt)}
+                </span>
+              )}
             </div>
           </div>
 
@@ -174,7 +205,7 @@ export function CardPanel({ id }: { id: string }) {
             <section className="pf">
               <h3 className="pf-t">우선순위</h3>
               <p className="hint">
-                우선순위 등급이 아직 없어요. <a href="#rules">내 규칙</a>에서 P1 · P2 · P3나 긴급 · 높음 · 보통으로 한 번에 만들 수 있어요.
+                <a href="#rules">내 규칙에서 만들기</a>
               </p>
             </section>
           )}
@@ -213,9 +244,20 @@ export function CardPanel({ id }: { id: string }) {
               />
             ) : (
               <p className="hint">
-                색이 아직 없어요. <a href="#rules">내 규칙</a>에서 만들 수 있어요.
+                <a href="#rules">내 규칙에서 만들기</a>
               </p>
             )}
+          </section>
+
+          <section className="pf">
+            <h3 className="pf-t">이모지</h3>
+            <div className="emo-row">
+              {EMOJIS.map((x) => (
+                <button key={x} type="button" className="emo" aria-pressed={c.emoji === x} onClick={() => edit({ emoji: c.emoji === x ? '' : x })}>
+                  {x}
+                </button>
+              ))}
+            </div>
           </section>
 
           <section className="pf">
@@ -230,19 +272,19 @@ export function CardPanel({ id }: { id: string }) {
               />
             ) : (
               <p className="hint">
-                표시가 아직 없어요. <a href="#rules">내 규칙</a>에서 만들 수 있어요.
+                <a href="#rules">내 규칙에서 만들기</a>
               </p>
             )}
           </section>
 
           <section className="pf">
-            <h3 className="pf-t">다른 업무로 인해 홀딩된 횟수</h3>
+            <h3 className="pf-t">홀딩</h3>
             <div className="hold">
               <span className="hold-n">
                 <motion.b key={c.interrupts} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
                   {c.interrupts}
                 </motion.b>
-                번
+                번{holdMinutes > 0 && <span className="hold-s">{fmtMinutes(holdMinutes)}</span>}
               </span>
               <span className="hold-dots" aria-hidden="true">
                 <AnimatePresence initial={false}>
@@ -251,10 +293,29 @@ export function CardPanel({ id }: { id: string }) {
                   ))}
                 </AnimatePresence>
               </span>
-              <button type="button" className="hold-btn" onClick={() => void store.dispatch({ type: 'interrupted', id })}>
+              <button type="button" className="hold-btn" onClick={() => void hold(id)}>
                 홀딩 +1
               </button>
             </div>
+            {myHolds.length > 0 && (
+              <ul className="hold-list">
+                {[...myHolds]
+                  .reverse()
+                  .slice(0, 5)
+                  .map((h) => (
+                    <li key={h.at}>
+                      <span className="w">{fmtDateTime(h.at)}</span>
+                      <span className={`r ${h.reason ? '' : 'none'}`}>
+                        {h.reason || '사유 없음'}
+                        {h.minutes ? `, ${fmtMinutes(h.minutes)}` : ''}
+                      </span>
+                      <button type="button" className="link-btn" onClick={() => void noteHold(id, h.at)}>
+                        {h.reason || h.minutes ? '고치기' : '사유 적기'}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            )}
           </section>
 
           <section className="pf">
@@ -264,7 +325,7 @@ export function CardPanel({ id }: { id: string }) {
               </label>
               {host.openCardNote && (
                 <button type="button" className="note-link" onClick={() => void host.openCardNote?.(c, store)}>
-                  {c.notePath ? `노트 열기 · ${c.notePath.split('/').pop()?.replace(/\.md$/, '')}` : '노트 만들기'}
+                  {c.notePath ? `노트 열기: ${c.notePath.split('/').pop()?.replace(/\.md$/, '')}` : '노트 만들기'}
                 </button>
               )}
             </div>
@@ -276,31 +337,57 @@ export function CardPanel({ id }: { id: string }) {
           <div className="exp-group">
             <Expandable title="연결" summary={linkSummary}>
               <div className="pf">
-                <label className="pf-t" htmlFor="f-parent">
-                  상위 업무 (표제)
-                </label>
-                <GlowField>
-                  <select id="f-parent" className="gf-inp" value={c.parentId ?? ''} onChange={(e) => edit({ parentId: e.target.value || null })}>
-                    <option value="">없음</option>
-                    {Object.values(state.cards)
-                      .filter((x) => x.id !== id && x.parentId !== id)
-                      .map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.title}
-                        </option>
-                      ))}
-                  </select>
-                </GlowField>
-                {kids.length > 0 && (
-                  <p className="hint">
-                    이 카드가 상위 업무예요. 하위 업무 {kids.length}개 중 {kids.filter((k) => meaningOf(config, k.statusId) === 'done').length}개 끝남: {kids.map((k) => k.title).join(', ')}
-                  </p>
+                <span className="pf-t">상위 업무</span>
+                {parent ? (
+                  <ul className="links">
+                    <li>
+                      <span className="swatch sm" style={{ background: colorOf(parent, config) }} />
+                      <button type="button" className="link-t" onClick={() => openCard(parent.id)}>
+                        {parent.title}
+                      </button>
+                      <span className="st">{config.statuses.find((x) => x.id === parent.statusId)?.name}</span>
+                      <button type="button" className="x sm" aria-label="상위 업무 연결 끊기" onClick={() => edit({ parentId: null })}>
+                        ×
+                      </button>
+                    </li>
+                  </ul>
+                ) : (
+                  <CardPicker cards={Object.values(state.cards).filter((x) => x.id !== id && !below.has(x.id))} config={config} label="상위 업무 고르기" onPick={(pid) => edit({ parentId: pid })} />
                 )}
               </div>
               <div className="pf">
-                <label className="pf-t" htmlFor="f-after">
-                  먼저 끝나야 하는 일
-                </label>
+                <span className="pf-t">
+                  하위 업무{kids.length > 0 && ` ${kids.filter((k) => meaningOf(config, k.statusId) === 'done').length}/${kids.length}`}
+                </span>
+                {kids.length > 0 && (
+                  <ul className="links">
+                    {kids.map((k) => {
+                      const fin = meaningOf(config, k.statusId) === 'done'
+                      return (
+                        <li key={k.id}>
+                          <span className="swatch sm" style={{ background: colorOf(k, config) }} />
+                          <button type="button" className={`link-t ${fin ? 'fin' : ''}`} onClick={() => openCard(k.id)}>
+                            {k.title}
+                          </button>
+                          <span className="st">{fin ? <DoneCheck /> : config.statuses.find((x) => x.id === k.statusId)?.name}</span>
+                          <button type="button" className="x sm" aria-label={`${k.title} 하위에서 빼기`} onClick={() => void store.dispatch({ type: 'edited', id: k.id, patch: { parentId: null } })}>
+                            ×
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+                <CardPicker
+                  cards={Object.values(state.cards).filter((x) => x.id !== id && x.parentId !== id && !above.has(x.id))}
+                  config={config}
+                  label="하위 업무 추가"
+                  onPick={(kid) => void store.dispatch({ type: 'edited', id: kid, patch: { parentId: id } })}
+                  onCreate={(title) => void addChild(title)}
+                />
+              </div>
+              <div className="pf">
+                <span className="pf-t">먼저 끝나야 하는 일</span>
                 {c.after.length > 0 && (
                   <ul className="links">
                     {c.after.map((aid) => {
@@ -310,8 +397,10 @@ export function CardPanel({ id }: { id: string }) {
                       return (
                         <li key={aid}>
                           <span className="swatch sm" style={{ background: colorOf(a, config) }} />
-                          <span className={fin ? 'fin' : ''}>{a.title}</span>
-                          <span className="st">{fin ? '끝남' : config.statuses.find((x) => x.id === a.statusId)?.name}</span>
+                          <button type="button" className={`link-t ${fin ? 'fin' : ''}`} onClick={() => openCard(a.id)}>
+                            {a.title}
+                          </button>
+                          <span className="st">{fin ? <DoneCheck /> : config.statuses.find((x) => x.id === a.statusId)?.name}</span>
                           <button type="button" className="x sm" aria-label={`${a.title} 연결 끊기`} onClick={() => edit({ after: c.after.filter((x) => x !== aid) })}>
                             ×
                           </button>
@@ -320,19 +409,13 @@ export function CardPanel({ id }: { id: string }) {
                     })}
                   </ul>
                 )}
-                <GlowField>
-                  <select id="f-after" className="gf-inp" value="" onChange={(e) => e.target.value && edit({ after: [...c.after, e.target.value] })}>
-                    <option value="">스티키 고르기</option>
-                    {Object.values(state.cards)
-                      .filter((x) => x.id !== id && !c.after.includes(x.id) && !x.after.includes(id) && meaningOf(config, x.statusId) !== 'done')
-                      .map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.title}
-                        </option>
-                      ))}
-                  </select>
-                </GlowField>
-                {deps.length > 0 && <p className="hint">이 일이 끝나야 시작할 수 있는 일: {deps.map((x) => x.title).join(', ')}</p>}
+                <CardPicker
+                  cards={Object.values(state.cards).filter((x) => x.id !== id && !c.after.includes(x.id) && !x.after.includes(id) && meaningOf(config, x.statusId) !== 'done')}
+                  config={config}
+                  label="먼저 끝나야 하는 일 추가"
+                  onPick={(aid) => edit({ after: [...c.after, aid] })}
+                />
+                {deps.length > 0 && <p className="hint">기다리는 일: {deps.map((x) => x.title).join(', ')}</p>}
               </div>
               <div className="pf">
                 <label className="pf-t" htmlFor="f-blk">
@@ -347,7 +430,7 @@ export function CardPanel({ id }: { id: string }) {
             <Expandable title="카드 정보" summary={infoSummary}>
               <div className="two">
                 <div className="pf">
-                  <label className="pf-t" htmlFor="f-ref" title="Notion, Jira 같은 곳의 티켓 번호">
+                  <label className="pf-t" htmlFor="f-ref">
                     카드 ID (티켓 번호)
                   </label>
                   <GlowField>
@@ -355,7 +438,7 @@ export function CardPanel({ id }: { id: string }) {
                   </GlowField>
                 </div>
                 <div className="pf">
-                  <label className="pf-t" htmlFor="f-due" title="끝내야 하는 날. 지나면 스티키에 마감 지남이 보여요">
+                  <label className="pf-t" htmlFor="f-due">
                     종료일 (마감)
                   </label>
                   <GlowField>

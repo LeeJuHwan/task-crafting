@@ -2,11 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { GlowField } from '@/components/ui/glow-field'
 import { PillSelect } from '@/components/ui/pill-select'
-import { PAPER, type Mark, type Priority, type StickyColor } from '../domain/types'
+import { PAPER, type Lane, type Mark, type Priority, type StickyColor } from '../domain/types'
 import { PrioBadge } from './Priority'
-import type { AskOptions } from './context'
+import { useApp, type AskOptions, type HoldNote, type OverChoice, type OverOptions } from './context'
+import { IconAlertTriangle } from '@tabler/icons-react'
+import { useBoard } from '../store/boardStore'
+import { colorOf, isBlocked, pendingAfter } from '../domain/marks'
+import { daysSince } from '../domain/time'
 
-/** 네이티브 <dialog>: 포커스 가두기, 배경 inert, Esc 닫기를 브라우저가 처리한다. 닫으면 열기 전 포커스로 돌아간다. */
 export function Dialog({ onClose, className, labelledBy, label, children }: { onClose: () => void; className?: string; labelledBy?: string; label?: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -136,32 +139,34 @@ export function CaptureModal({
   colors,
   marks,
   priorities,
+  lanes,
+  defaultLane,
   defaultMarks,
-  queueName,
   onSubmit,
   onClose,
 }: {
   colors: StickyColor[]
   marks: Mark[]
   priorities: Priority[]
+  lanes: Lane[]
+  defaultLane: string | null
   defaultMarks: string[]
-  queueName: string
-  onSubmit: (titles: string[], colorId: string | null, marks: string[], startNow: boolean, priorityId: string | null) => void
+  onSubmit: (titles: string[], colorId: string | null, marks: string[], startNow: boolean, priorityId: string | null, laneId: string | null) => void
   onClose: () => void
 }) {
   const [text, setText] = useState('')
   const [colorId, setColorId] = useState<string | null>(null)
   const [picked, setPicked] = useState<string[]>(defaultMarks)
   const [prio, setPrio] = useState<string | null>(null)
+  const [lane, setLane] = useState<string | null>(lanes.some((l) => l.id === defaultLane) ? defaultLane : null)
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
   const order = [null, ...colors.map((c) => c.id)]
   const bg = colors.find((c) => c.id === colorId)?.color ?? PAPER
-  const submit = (startNow: boolean) => lines.length && onSubmit(lines, colorId, picked, startNow, prio)
+  const submit = (startNow: boolean) => lines.length && onSubmit(lines, colorId, picked, startNow, prio, lane)
   return (
     <Dialog onClose={onClose} className="capture" labelledBy="cap-t">
       <div className="cap-head">
         <h3 id="cap-t">작성하기</h3>
-        <span>{lines.length > 1 ? `스티키 ${lines.length}장이 ${queueName} 맨 아래에 붙어요` : `${queueName} 맨 아래에 붙어요`}</span>
       </div>
       <div className="cap-paper" style={{ background: bg }}>
         <textarea
@@ -199,6 +204,12 @@ export function CaptureModal({
         )}
       </AnimatePresence>
 
+      {lanes.length > 0 && (
+        <div className="cap-field">
+          <span className="cap-label">레인</span>
+          <PillSelect label="레인" value={lane ?? '__none'} options={[{ id: '__none', label: '없음' }, ...lanes.map((l) => ({ id: l.id, label: l.name }))]} onChange={(id) => setLane(id === '__none' ? null : id)} />
+        </div>
+      )}
       {colors.length > 0 && (
         <div className="cap-field">
           <span className="cap-label">색</span>
@@ -216,7 +227,6 @@ export function CaptureModal({
           <span className="cap-label">표시</span>
           <div>
             <PillSelect multi label="표시" value={picked} options={marks.map((m) => ({ id: m.id, label: m.name }))} onChange={(id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))} />
-            {defaultMarks.length > 0 && <span className="cap-note">진행 중인 일이 있어서 미리 골라 뒀어요</span>}
           </div>
         </div>
       )}
@@ -230,6 +240,132 @@ export function CaptureModal({
         </button>
         <button className="btn pri" type="button" disabled={!lines.length} onClick={() => submit(false)}>
           {lines.length > 1 ? `${lines.length}장 붙이기` : '붙이기'}
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+
+const HOLD_MINUTES: [number | null, string][] = [
+  [null, '모름'],
+  [30, '30분'],
+  [60, '1시간'],
+  [120, '2시간'],
+  [240, '4시간'],
+]
+
+export function HoldNoteModal({ suggestions, initial, onDone }: { suggestions: string[]; initial: HoldNote; onDone: (v: HoldNote | null) => void }) {
+  const [reason, setReason] = useState(initial.reason)
+  const [minutes, setMinutes] = useState<number | null>(initial.minutes)
+  return (
+    <Dialog onClose={() => onDone(null)} labelledBy="hold-t">
+      <form
+        method="dialog"
+        className="ask-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          onDone({ reason: reason.trim(), minutes })
+        }}
+      >
+        <h3 id="hold-t">홀딩 사유</h3>
+        <label className="sr" htmlFor="hold-i">
+          사유
+        </label>
+        <GlowField>
+          <input id="hold-i" className="gf-inp" autoComplete="off" placeholder="예: 긴급 문의" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+        </GlowField>
+        {suggestions.length > 0 && (
+          <div className="sugg">
+            {suggestions.slice(0, 6).map((x) => (
+              <button key={x} type="button" aria-pressed={reason === x} onClick={() => setReason(x)}>
+                {x}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="sugg" role="group" aria-label="얼마나 걸렸나">
+          <span className="sugg-k">걸린 시간</span>
+          {HOLD_MINUTES.map(([m, label]) => (
+            <button key={label} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="acts">
+          <button className="btn" type="button" onClick={() => onDone(null)}>
+            취소
+          </button>
+          <button className="btn pri" type="submit">
+            저장
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+export function OverModal({ opts, onDone }: { opts: OverOptions; onDone: (v: OverChoice | null) => void }) {
+  const { store } = useApp()
+  const { state, config } = useBoard(store)
+  const [pick, setPick] = useState<string | null>(null)
+  const [reason, setReason] = useState('')
+  const now = Date.now()
+  const stuckOf = (id: string) => {
+    const c = state.cards[id]
+    if (config.statuses.find((s) => s.id === c.statusId)?.meaning === 'waiting') return c.waitingOn ? `대기: ${c.waitingOn}` : '대기'
+    const p = pendingAfter(c, state, config)
+    if (p.length) return `먼저: ${p[0].title}`
+    if (isBlocked(c, config)) return '막힘'
+    return ''
+  }
+  const cards = opts.cardIds
+    .map((id) => state.cards[id])
+    .filter(Boolean)
+    .map((c) => ({ c, stuck: stuckOf(c.id) }))
+    .sort((a, b) => Number(!!b.stuck) - Number(!!a.stuck))
+  return (
+    <Dialog onClose={() => onDone(null)} labelledBy="over-t" className="over-dlg">
+      <div className="over-head">
+        <span className="over-ic" aria-hidden="true">
+          <IconAlertTriangle size={18} stroke={2.2} />
+        </span>
+        <div>
+          <h3 id="over-t">업무 부하 위험</h3>
+          <p>{opts.sub}</p>
+        </div>
+      </div>
+      <span className="over-k">{opts.allowReason ? '대신 할 일로 돌릴 일' : '할 일로 돌릴 일'}</span>
+      <ul className="over-list">
+        {cards.map(({ c, stuck }) => (
+          <li key={c.id}>
+            <button type="button" aria-pressed={pick === c.id} onClick={() => setPick(pick === c.id ? null : c.id)}>
+              <span className="swatch sm" style={{ background: colorOf(c, config) }} />
+              <span className="t">{c.title}</span>
+              {stuck && <span className="stuck">{stuck}</span>}
+              <span className="d">{daysSince(c.enteredAt, now) ? `${daysSince(c.enteredAt, now)}일째` : '오늘'}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {opts.allowReason && (
+        <>
+          <span className="over-k">또는 이유를 남기고 그대로 넣기</span>
+          <GlowField>
+            <input className="gf-inp" placeholder="예: 장애 대응, 오늘 마감" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </GlowField>
+        </>
+      )}
+      <div className="acts">
+        <button className="btn" type="button" onClick={() => onDone(null)}>
+          취소
+        </button>
+        {opts.allowReason && (
+          <button className="btn" type="button" disabled={!reason.trim()} onClick={() => onDone({ reason: reason.trim() })}>
+            그대로 넣기
+          </button>
+        )}
+        <button className="btn pri" type="button" disabled={!pick} onClick={() => pick && onDone({ swap: pick })}>
+          할 일로 돌리기
         </button>
       </div>
     </Dialog>

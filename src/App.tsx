@@ -7,8 +7,8 @@ import { useActions } from './ui/actions'
 import { Board } from './ui/Board'
 import { CardPanel } from './ui/CardPanel'
 import { SparkleBurst } from '@/components/ui/sparkles'
-import { AppCtx, useApp, type AppApi, type AskOptions } from './ui/context'
-import { AskModal, CaptureModal, ConfirmModal, HelpModal } from './ui/Modals'
+import { AppCtx, useApp, type AppApi, type AskOptions, type HoldNote, type OverChoice, type OverOptions } from './ui/context'
+import { AskModal, CaptureModal, ConfirmModal, HelpModal, HoldNoteModal, OverModal } from './ui/Modals'
 import { Review } from './ui/Review'
 import { RulesView } from './ui/RulesView'
 
@@ -22,6 +22,8 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
   const [view, setView] = useState<View>(() => (host.useHash ? viewFromHash() : 'board'))
   const [selected, setSelected] = useState<string | null>(null)
   const [ask, setAsk] = useState<{ opts: AskOptions; resolve: (v: string | null) => void } | null>(null)
+  const [holdQ, setHoldQ] = useState<{ suggestions: string[]; initial: HoldNote; resolve: (v: HoldNote | null) => void } | null>(null)
+  const [overQ, setOverQ] = useState<{ opts: OverOptions; resolve: (v: OverChoice | null) => void } | null>(null)
   const [capture, setCapture] = useState(false)
   const [help, setHelp] = useState(false)
   const [toastMsg, setToastMsg] = useState<{ text: string; action?: { label: string; run: () => void } } | null>(null)
@@ -40,7 +42,6 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
     return () => window.removeEventListener('hashchange', onHash)
   }, [store, host])
 
-  /** 보기 바꾸기. 웹은 주소창 #을, Obsidian은 화면 안 상태만 바꾼다 */
   const go = useCallback(
     (v: View) => {
       if (host.useHash) location.hash = '#' + v
@@ -52,7 +53,6 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
     [host],
   )
 
-  // Obsidian에서는 #rules 같은 링크가 주소창을 바꾸지 않게 가로채서 화면 안에서 옮긴다
   const onLinkClick = (e: ReactMouseEvent<HTMLDivElement>) => {
     if (host.useHash) return
     const a = (e.target as HTMLElement).closest('a[href^="#"]')
@@ -63,13 +63,11 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
     }
   }
 
-  // 바깥(Obsidian 명령)에서 작성하기를 열 수 있다
   useEffect(() => {
     const on = () => {
       go('board')
       setCapture(true)
     }
-    // 'navigate' 이벤트로 보드·회고·지표·내 규칙 화면을 연다
     const onNav = (e: Event) => {
       const v = (e as CustomEvent<View>).detail
       if (VIEWS.includes(v)) go(v)
@@ -90,7 +88,6 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
 
   const openCard = useCallback((id: string | null) => {
     setSelected((prev) => {
-      // 패널을 닫으면 그 카드로 포커스를 돌려준다
       if (id == null && prev) window.requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-card="${prev}"]`)?.focus())
       return id
     })
@@ -102,20 +99,23 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
       host,
       toast,
       ask: (opts) => new Promise((resolve) => setAsk({ opts, resolve })),
+      askOver: (opts) => new Promise((resolve) => setOverQ({ opts, resolve })),
+      askHoldNote: (suggestions, initial) => new Promise((resolve) => setHoldQ({ suggestions, initial, resolve })),
       confirm: (o) => new Promise((resolve) => setConfirmQ({ o, resolve })),
       openCard,
+      selectedCard: selected,
       shakeActive: () => {
         setShaking(true)
         window.setTimeout(() => setShaking(false), 400)
       },
     }),
-    [store, host, toast, openCard],
+    [store, host, toast, openCard, selected],
   )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || ask || capture || help || confirmQ) return
+      if (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || ask || holdQ || overQ || capture || help || confirmQ) return
       if (e.key === 'Escape' && selected) openCard(null)
       if (e.key === '?') {
         e.preventDefault()
@@ -126,11 +126,10 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
         setCapture(true)
       }
     }
-    // Obsidian에서는 흐름 화면 안에서 누른 키만 받는다. 노트를 쓰는 중에 n을 눌러도 작성하기가 열리지 않는다
     const target: EventTarget | null = host.kind === 'obsidian' ? rootRef.current : window
     target?.addEventListener('keydown', onKey as EventListener)
     return () => target?.removeEventListener('keydown', onKey as EventListener)
-  }, [ask, capture, view, selected, openCard, help, confirmQ, host])
+  }, [ask, holdQ, overQ, capture, view, selected, openCard, help, confirmQ, host])
 
   useEffect(() => {
     const on = () => setHelp(true)
@@ -146,12 +145,12 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
       <div className={`flow ${host.kind === 'obsidian' ? 'is-obsidian' : ''}`} ref={rootRef} tabIndex={-1} onClick={onLinkClick}>
       <div className="shell">
         <TopBar view={view} onWrite={() => (view === 'board' ? setCapture(true) : go('board'))} />
-        <main className={`main ${selected && view === 'board' ? 'with-panel' : ''}`}>
-          {view === 'board' ? <Board selected={selected} shaking={shaking} onWrite={() => setCapture(true)} /> : view === 'review' ? <Review mode="retro" /> : view === 'metrics' ? <Review mode="metrics" /> : <RulesView />}
+        <main className={`main ${selected && view !== 'rules' ? 'with-panel' : ''}`}>
+          {view === 'board' ? <Board selected={selected} shaking={shaking} /> : view === 'review' ? <Review mode="retro" /> : view === 'metrics' ? <Review mode="metrics" /> : <RulesView />}
         </main>
       </div>
 
-      {selected && view === 'board' && <CardPanel id={selected} />}
+      {selected && view !== 'rules' && <CardPanel id={selected} />}
       {capture && <CaptureHost onClose={() => setCapture(false)} defaultMarks={hasActive ? snap.config.marks.filter((m) => m.meaning === 'unplanned').map((m) => m.id).slice(0, 1) : []} />}
       {ask && (
         <AskModal
@@ -159,6 +158,25 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
           onDone={(v) => {
             ask.resolve(v)
             setAsk(null)
+          }}
+        />
+      )}
+      {overQ && (
+        <OverModal
+          opts={overQ.opts}
+          onDone={(v) => {
+            overQ.resolve(v)
+            setOverQ(null)
+          }}
+        />
+      )}
+      {holdQ && (
+        <HoldNoteModal
+          suggestions={holdQ.suggestions}
+          initial={holdQ.initial}
+          onDone={(v) => {
+            holdQ.resolve(v)
+            setHoldQ(null)
           }}
         />
       )}
@@ -200,7 +218,6 @@ const TABS: { key: View; label: string }[] = [
 ]
 const WD = '일월화수목금토'
 
-/** 위쪽 막대. 보드, 회고, 지표 전환은 Aceternity "Animated Tabs"처럼 바탕이 고른 탭으로 미끄러진다 */
 function TopBar({ view, onWrite }: { view: View; onWrite: () => void }) {
   const { store, host } = useApp()
   const { config } = useBoard(store)
@@ -346,19 +363,21 @@ function ProfileMenu({ current, limit, expanded }: { current: View; limit: numbe
 
 function CaptureHost({ defaultMarks, onClose }: { defaultMarks: string[]; onClose: () => void }) {
   const { create } = useActions()
-  const { store } = useApp()
+  const { store, host } = useApp()
   const { config } = useBoard(store)
   return (
     <CaptureModal
       colors={config.colors}
       marks={config.marks}
       priorities={config.priorities}
+      lanes={config.lanes.filter((l) => !l.archived)}
+      defaultLane={host.prefs.get('flow:lane')}
       defaultMarks={defaultMarks}
-      queueName={config.statuses.find((s) => s.meaning === 'queue')?.name ?? '할 일'}
       onClose={onClose}
-      onSubmit={(titles, colorId, marks, startNow, priorityId) => {
+      onSubmit={(titles, colorId, marks, startNow, priorityId, laneId) => {
         onClose()
-        void create(titles, colorId, marks, startNow, priorityId)
+        host.prefs.set('flow:lane', laneId ?? '')
+        void create(titles, colorId, marks, startNow, priorityId, laneId)
       }}
     />
   )

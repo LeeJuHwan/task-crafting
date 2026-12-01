@@ -11,19 +11,15 @@ import { openCardNote, writeRetroNote } from './notes'
 
 const VIEW = 'task-crafting-board'
 const ICON = 'task-crafting'
-/** 겹친 스티키 두 장. 앱 안 로고와 같은 모양을 Obsidian 아이콘 색으로 그린다 */
 const ICON_SVG =
   '<rect x="6" y="6" width="58" height="58" rx="8" fill="currentColor" opacity="0.45"/>' +
   '<rect x="36" y="36" width="58" height="58" rx="8" fill="currentColor"/>'
 
 interface Settings {
-  /** 기록 파일이 들어갈 폴더 */
   folder: string
-  /** 다음 주에 바꿀 것을 적으면 회고 노트를 만든다 */
   retroNotes: boolean
 }
 const DEFAULTS: Settings = { folder: 'TaskCrafting', retroNotes: true }
-/** 예전 버전이 쓰던 기본 폴더. 거기에 기록이 있으면 옮기지 않고 그대로 쓴다 */
 const LEGACY_FOLDERS = ['task-crafting', '흐름']
 
 export default class FlowPlugin extends Plugin {
@@ -54,7 +50,6 @@ export default class FlowPlugin extends Plugin {
       openCardNote: (card, store) => openCardNote(this.app, this.settings.folder, card, store),
     }
 
-    // 볼트를 다 읽은 뒤에 기록을 불러온다. 그 전에는 파일이 없는 것처럼 보인다
     this.app.workspace.onLayoutReady(async () => {
       await this.migrate(!saved?.folder)
       this.repo.setPath(`${this.settings.folder}/flow.json`)
@@ -62,7 +57,6 @@ export default class FlowPlugin extends Plugin {
       await this.store.init()
       this.seenEvents = this.store.get().events.length
 
-      // '다음 주에 바꿀 것'을 남기면 그 주 회고를 노트로 쓴다
       this.register(
         this.store.subscribe(() => {
           const { events } = this.store.get()
@@ -75,7 +69,6 @@ export default class FlowPlugin extends Plugin {
         }),
       )
 
-      // 다른 기기에서 기록 파일이 바뀌면 다시 읽는다
       this.registerEvent(
         this.app.vault.on('modify', async (f) => {
           if (!(f instanceof TFile) || f.path !== this.repo.path) return
@@ -99,7 +92,6 @@ export default class FlowPlugin extends Plugin {
       name: 'Add work',
       callback: async () => {
         await this.openBoard()
-        // 화면이 막 열렸으면 그려질 때까지 잠깐 기다린다
         window.setTimeout(() => this.host.events.dispatchEvent(new Event('capture')), 60)
       },
     })
@@ -115,7 +107,6 @@ export default class FlowPlugin extends Plugin {
     this.addSettingTab(new FlowSettingTab(this.app, this))
   }
 
-  /** 예전 기본 폴더에 기록이 있으면 파일을 옮기지 않고 그 폴더를 계속 쓴다 */
   private async migrate(useDefault: boolean) {
     if (!useDefault) return
     const vault = this.app.vault
@@ -141,10 +132,8 @@ export default class FlowPlugin extends Plugin {
     await workspace.revealLeaf(leaf)
   }
 
-  /** 보드를 열고 원하는 화면(보드·회고·지표)으로 옮긴다 */
   async openView(view: 'board' | 'review' | 'metrics') {
     await this.openBoard()
-    // 화면이 막 열렸으면 그려질 때까지 잠깐 기다린다
     window.setTimeout(() => this.host.events.dispatchEvent(new CustomEvent('navigate', { detail: view })), 60)
   }
 
@@ -176,8 +165,6 @@ class FlowView extends ItemView {
     this.contentEl.empty()
     this.contentEl.addClass('flow-view-content')
     this.root = createRoot(this.contentEl)
-    // Obsidian은 aria-label이 있는 요소마다 말풍선을 띄운다. 흐름은 자체 말풍선을 쓰므로 화면 안에서는 막는다.
-    // React가 이 칸에 먼저 이벤트를 걸어 두므로, 여기서 멈춰도 흐름의 마우스 동작은 그대로다
     this.registerDomEvent(this.contentEl, 'mouseover', (e) => e.stopPropagation())
     this.root.render(
       <MotionConfig reducedMotion="user">
@@ -225,6 +212,9 @@ class FlowSettingTab extends PluginSettingTab {
       host: this.plugin.host,
       toast: (m) => new Notice(m),
       ask: async () => null,
+      askHoldNote: async () => null,
+      askOver: async () => null,
+      selectedCard: null,
       confirm: async () => true,
       openCard: () => {},
       shakeActive: () => {},

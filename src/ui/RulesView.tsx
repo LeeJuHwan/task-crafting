@@ -1,9 +1,17 @@
 import { StatefulButton } from '@/components/ui/stateful-button'
 import { useEffect, useState } from 'react'
-import { MEANINGS, PALETTE, type Config, type Lane, type Mark, type MarkMeaning, type Meaning, type Status, type StickyColor } from '../domain/types'
+import { DEFAULT_WORK_HOURS, MEANINGS, PALETTE, type Config, type WorkHours, type Lane, type Mark, type MarkMeaning, type Meaning, type Status, type StickyColor } from '../domain/types'
 import { uid, useBoard } from '../store/boardStore'
 import { useApp } from './context'
 import { PrioBadge } from './Priority'
+import { PillSelect } from '@/components/ui/pill-select'
+import { Expandable } from '@/components/ui/expandable'
+import { IconArchive } from '@tabler/icons-react'
+import { fmtDate } from '../domain/time'
+import { Dialog } from './Modals'
+import { EmojiPicker } from './EmojiPicker'
+import { ruleSteps } from '../domain/rules'
+import { ro } from '../domain/josa'
 
 const REQUIRED: Meaning[] = ['queue', 'active', 'done']
 
@@ -11,6 +19,10 @@ export function RulesView() {
   const { store, toast } = useApp()
   const { config, state } = useBoard(store)
   const [draft, setDraft] = useState<Config>(config)
+  const wh = draft.rules.workHours ?? DEFAULT_WORK_HOURS
+  const steps = draft.rules.priorityRule?.includes('\n') || !draft.rules.priorityRule ? (draft.rules.priorityRule ?? '').split('\n') : ruleSteps(draft.rules.priorityRule)
+  const setSteps = (list: string[]) => setDraft({ ...draft, rules: { ...draft.rules, priorityRule: list.join('\n') } })
+  const setWh = (p: Partial<WorkHours>) => setDraft({ ...draft, rules: { ...draft.rules, workHours: { ...wh, ...p } } })
   useEffect(() => setDraft(config), [config])
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(config)
@@ -35,6 +47,24 @@ export function RulesView() {
   const prioUse = (id: string) => Object.values(state.cards).filter((c) => c.priorityId === id).length
   const presetPrio = (names: string[]) => setDraft({ ...draft, priorities: names.map((name) => ({ id: 'p-' + uid(), name })) })
   const laneUse = (id: string) => Object.values(state.cards).filter((c) => c.laneId === id).length
+  const openIn = (id: string) => Object.values(state.cards).filter((c) => c.laneId === id && config.statuses.find((s) => s.id === c.statusId)?.meaning !== 'done')
+  const [archiving, setArchiving] = useState<Lane | null>(null)
+  const setArchived = async (laneId: string, archived: boolean) => {
+    const at = Date.now()
+    const flip = (ls: Lane[]) => ls.map((l) => (l.id === laneId ? { ...l, archived, archivedAt: archived ? at : undefined } : l))
+    await store.setConfig({ ...config, lanes: flip(config.lanes) })
+    setDraft((d) => ({ ...d, lanes: flip(d.lanes) }))
+  }
+  const archive = async (lane: Lane, target: string) => {
+    const park = config.statuses.find((s) => s.meaning === 'parked')
+    for (const c of openIn(lane.id)) {
+      if (target === '__backlog' && park) await store.dispatch({ type: 'moved', id: c.id, to: park.id, meaning: 'parked', laneId: null })
+      else if (target !== '__keep') await store.dispatch({ type: 'edited', id: c.id, patch: { laneId: target === '__none' ? null : target } })
+    }
+    await setArchived(lane.id, true)
+    setArchiving(null)
+    toast(`‘${lane.name}’ 레인을 보관했어요`)
+  }
   const [openColor, setOpenColor] = useState<string | null>(null)
   const updColor = (i: number, p: Partial<StickyColor>) => setDraft({ ...draft, colors: draft.colors.map((c, j) => (j === i ? { ...c, ...p } : c)) })
   const updMark = (i: number, p: Partial<Mark>) => setDraft({ ...draft, marks: draft.marks.map((m, j) => (j === i ? { ...m, ...p } : m)) })
@@ -57,10 +87,6 @@ export function RulesView() {
       <h1>내 규칙</h1>
     </header>
     <div className="page rules">
-      <div>
-        <p className="lead">이름은 자유롭게 짓고, 계산 방식만 골라 주세요. 지표는 계산 방식으로 계산해요.</p>
-      </div>
-
       <section className="card-sec">
         <h2>상태</h2>
         <div className="st-rows">
@@ -117,27 +143,12 @@ export function RulesView() {
         <button type="button" className="btn" onClick={() => setDraft({ ...draft, statuses: [...draft.statuses, { id: 's-' + uid(), name: '새 상태', meaning: 'waiting' }] })}>
           + 상태 추가
         </button>
-        <details className="meanings-box">
-          <summary>계산 방식과 칸 한도 설명</summary>
-          <p className="hint">칸 한도를 적으면 그 칸에 들어갈 카드 수를 제한해요. 할 일에 적으면 다음 작업 TOP N이 되고, 비우면 제한이 없어요.</p>
-        <dl className="meanings">
-          {MEANINGS.map((m) => (
-            <div key={m.key}>
-              <dt>{m.name}</dt>
-              <dd>{m.desc}</dd>
-            </div>
-          ))}
-        </dl>
-        </details>
       </section>
 
       <section className="card-sec">
         <h2>가로 레인</h2>
-        <p className="hint">
-          보드를 가로로 나눠 일의 흐름을 따로 봐요. 책의 예시처럼 계획에 없던 업무, 프로젝트, 유지보수, 반복 업무로 나누면 서로 경쟁하는 우선순위가 한눈에 보여요. 레인이 없으면 보드는 한 줄이에요.
-        </p>
         <div className="st-rows">
-          {draft.lanes.map((l, i) => (
+          {draft.lanes.map((l, i) => l.archived ? null : (
             <div className="ln-row" key={l.id}>
               <div className="ord">
                 <button type="button" onClick={() => swapLane(i, -1)} aria-label="위로">
@@ -149,12 +160,32 @@ export function RulesView() {
               </div>
               <input className="inp" value={l.name} onChange={(e) => updLane(i, { name: e.target.value })} aria-label="레인 이름" />
               <span className="cnt">{laneUse(l.id)}장</span>
+              <button type="button" className="btn sm" disabled={!config.lanes.some((x) => x.id === l.id)} onClick={() => (openIn(l.id).length ? setArchiving(l) : void archive(l, '__keep'))}>
+                보관
+              </button>
               <button type="button" className="btn sm" onClick={() => setDraft({ ...draft, lanes: draft.lanes.filter((_, j) => j !== i) })}>
                 지우기
               </button>
             </div>
           ))}
         </div>
+        {draft.lanes.some((l) => l.archived) && (
+          <div className="exp-group ln-box">
+            <Expandable title="보관함" summary={`레인 ${draft.lanes.filter((l) => l.archived).length}개`}>
+              <ArchiveList lanes={draft.lanes.filter((l) => l.archived)} doneOf={(id) => Object.values(state.cards).filter((c) => c.laneId === id && config.statuses.find((x) => x.id === c.statusId)?.meaning === 'done').length} onRestore={(id) => void setArchived(id, false)} />
+            </Expandable>
+          </div>
+        )}
+        {archiving && (
+          <ArchiveDialog
+            lane={archiving}
+            open={openIn(archiving.id).length}
+            lanes={config.lanes.filter((l) => !l.archived && l.id !== archiving.id)}
+            hasBacklog={config.statuses.some((s) => s.meaning === 'parked')}
+            onCancel={() => setArchiving(null)}
+            onDone={(t) => void archive(archiving, t)}
+          />
+        )}
         <button type="button" className="btn" onClick={() => setDraft({ ...draft, lanes: [...draft.lanes, { id: 'l-' + uid(), name: '' }] })}>
           + 레인 추가
         </button>
@@ -162,9 +193,6 @@ export function RulesView() {
 
       <section className="card-sec">
         <h2>스티키 색</h2>
-        <p className="hint">
-          일의 종류를 색으로 나눠요. 회고에서 내 시간이 어떤 종류의 일로 갔는지 색별로 쌓여요. 색이 없으면 모든 스티키가 기본 종이색이에요.
-        </p>
         <div className="st-rows">
           {draft.colors.map((c, i) => (
             <div className="kd-row" key={c.id}>
@@ -219,12 +247,10 @@ export function RulesView() {
 
       <section className="card-sec">
         <h2>표시</h2>
-        <p className="hint">
-          스티키에 붙이는 꼬리표예요. 이름은 자유이고, 시간 도둑 계산에 쓸지만 골라요. 계획에 없던 업무로 계산하는 표시가 있어야 계획에 없던 업무와 계획 비율이 보이고, 막힘으로 계산하는 표시는 의존성에 들어가요.
-        </p>
         <div className="st-rows">
           {draft.marks.map((m, i) => (
             <div className="mk-row" key={m.id}>
+              <EmojiPicker value={m.emoji} label="표시 이모지" onChange={(emoji) => updMark(i, { emoji })} />
               <input className="inp" value={m.name} onChange={(e) => updMark(i, { name: e.target.value })} aria-label="표시 이름" />
               <select className="inp" value={m.meaning} onChange={(e) => updMark(i, { meaning: e.target.value as MarkMeaning })} aria-label="계산 방식">
                 <option value="none">계산 안 함 (묶음, 분류용)</option>
@@ -245,9 +271,6 @@ export function RulesView() {
 
       <section className="card-sec">
         <h2>우선순위 등급</h2>
-        <p className="hint">
-          일이 얼마나 급한지를 나누는 등급이에요. 위에 있을수록 급해요. 스티키에 막대와 이름으로 보이고, 할 일 칸의 번호(꺼낼 순서)와는 따로 움직여요. 칸반에서 말하는 서비스 등급처럼 긴급한 일을 한눈에 구분하는 데 써요.
-        </p>
         {draft.priorities.length > 0 && (
           <div className="st-rows">
             {draft.priorities.map((x, i) => (
@@ -274,10 +297,10 @@ export function RulesView() {
           {draft.priorities.length === 0 && (
             <>
               <button type="button" className="btn" onClick={() => presetPrio(['P1', 'P2', 'P3'])}>
-                P1 · P2 · P3로 시작
+                P1, P2, P3로 시작
               </button>
               <button type="button" className="btn" onClick={() => presetPrio(['긴급', '높음', '보통'])}>
-                긴급 · 높음 · 보통으로 시작
+                긴급, 높음, 보통으로 시작
               </button>
             </>
           )}
@@ -289,22 +312,28 @@ export function RulesView() {
 
       <section className="card-sec">
         <h2>우선순위 규칙</h2>
-        <p className="hint">
-          할 일의 순서를 무엇으로 정하는지 적어 두세요. 보드의 할 일 칸 위에 보여서, 순서를 바꿀 때마다 같은 기준을 쓰게 돼요.
-        </p>
-        <label className="sr" htmlFor="prio">
-          우선순위 규칙
-        </label>
-        <textarea
-          id="prio"
-          className="inp"
-          rows={3}
-          value={draft.rules.priorityRule ?? ''}
-          onChange={(e) => setDraft({ ...draft, rules: { ...draft.rules, priorityRule: e.target.value } })}
-        />
-        <p className="hint">
-          예: 남이 나를 기다리는 일이 먼저, 그다음 마감이 정해진 일, 나머지는 들어온 순서.
-        </p>
+        <ol className="pr-steps">
+          {steps.map((x, i) => (
+            <li key={i}>
+              <span className="pr-n">{i + 1}</span>
+              <input className="inp" value={x} placeholder="예: 남이 나를 기다리는 일" aria-label={`${i + 1}번째 기준`} onChange={(e) => setSteps(steps.map((y, j) => (j === i ? e.target.value : y)))} />
+              <span className="ord">
+                <button type="button" aria-label="위로" disabled={i === 0} onClick={() => setSteps(steps.map((y, j) => (j === i - 1 ? steps[i] : j === i ? steps[i - 1] : y)))}>
+                  ↑
+                </button>
+                <button type="button" aria-label="아래로" disabled={i === steps.length - 1} onClick={() => setSteps(steps.map((y, j) => (j === i + 1 ? steps[i] : j === i ? steps[i + 1] : y)))}>
+                  ↓
+                </button>
+              </span>
+              <button type="button" className="btn sm" onClick={() => setSteps(steps.filter((_, j) => j !== i))}>
+                지우기
+              </button>
+            </li>
+          ))}
+        </ol>
+        <button type="button" className="btn" onClick={() => setSteps([...steps, ''])}>
+          + 기준 추가
+        </button>
       </section>
 
       <section className="card-sec">
@@ -312,12 +341,35 @@ export function RulesView() {
         <div className="rule-line">
           <span>진행 한도</span>
           <Stepper value={draft.rules.wipLimit} min={1} max={9} onChange={(v) => setDraft({ ...draft, rules: { ...draft.rules, wipLimit: v } })} />
-          <span className="hint">의미가 ‘진행’인 상태를 모두 합친 수예요. 넘기려면 이유를 적어야 해요.</span>
         </div>
         <div className="rule-line">
           <span>리마인드 기준</span>
           <Stepper value={draft.rules.remindAfterDays} min={1} max={30} suffix="일" onChange={(v) => setDraft({ ...draft, rules: { ...draft.rules, remindAfterDays: v } })} />
-          <span className="hint">기다림이 이 일수를 넘으면 빨갛게 표시해요.</span>
+        </div>
+        {draft.priorities.length > 0 && (
+          <div className="rule-line">
+            <span>긴급 한도</span>
+            <span className="wh">
+              <PillSelect
+                label="긴급으로 볼 우선순위"
+                value={draft.rules.expedite?.priorityId ?? '__off'}
+                options={[{ id: '__off', label: '쓰지 않음' }, ...draft.priorities.map((x, i) => ({ id: x.id, label: <PrioBadge name={x.name} level={i} /> }))]}
+                onChange={(id) => setDraft({ ...draft, rules: { ...draft.rules, expedite: { priorityId: id === '__off' ? null : id, limit: draft.rules.expedite?.limit ?? 1 } } })}
+              />
+              {draft.rules.expedite?.priorityId && (
+                <Stepper value={draft.rules.expedite.limit} min={1} max={3} suffix="개" onChange={(v) => setDraft({ ...draft, rules: { ...draft.rules, expedite: { priorityId: draft.rules.expedite?.priorityId ?? null, limit: v } } })} />
+              )}
+            </span>
+          </div>
+        )}
+        <div className="rule-line">
+          <span>업무 시간</span>
+          <span className="wh">
+            <Stepper value={wh.start} min={0} max={wh.end - 1} suffix="시" onChange={(v) => setWh({ start: v })} />
+            <span className="wh-sep" aria-hidden="true">~</span>
+            <Stepper value={wh.end} min={wh.start + 1} max={24} suffix="시" onChange={(v) => setWh({ end: v })} />
+            <PillSelect multi label="주말" value={wh.weekends ? ['we'] : []} options={[{ id: 'we', label: '주말 포함' }]} onChange={() => setWh({ weekends: !wh.weekends })} />
+          </span>
         </div>
       </section>
 
@@ -357,5 +409,68 @@ function Stepper({ value, min, max, suffix, onChange }: { value: number; min: nu
         +
       </button>
     </span>
+  )
+}
+
+function ArchiveDialog({ lane, open, lanes, hasBacklog, onCancel, onDone }: { lane: Lane; open: number; lanes: Lane[]; hasBacklog: boolean; onCancel: () => void; onDone: (target: string) => void }) {
+  const opts = [...lanes.map((l) => ({ id: l.id, label: `${ro(l.name)} 옮기기` })), ...(hasBacklog ? [{ id: '__backlog', label: '백로그로 보내기' }] : []), { id: '__none', label: '레인 없음으로' }]
+  const [pick, setPick] = useState(opts[0].id)
+  return (
+    <Dialog onClose={onCancel} labelledBy="arc-t">
+      <h3 id="arc-t">‘{lane.name}’ 보관</h3>
+      <p>안 끝난 카드 {open}장을 어디로 옮길까요?</p>
+      <div className="sugg" role="radiogroup" aria-label="옮길 곳">
+        {opts.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={pick === o.id} aria-pressed={pick === o.id} onClick={() => setPick(o.id)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <div className="acts">
+        <button className="btn" type="button" onClick={onCancel}>
+          취소
+        </button>
+        <button className="btn pri" type="button" onClick={() => onDone(pick)}>
+          옮기고 보관
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+
+function ArchiveList({ lanes, doneOf, onRestore }: { lanes: Lane[]; doneOf: (id: string) => number; onRestore: (id: string) => void }) {
+  const [q, setQ] = useState('')
+  const [all, setAll] = useState(false)
+  const sorted = [...lanes].sort((a, b) => (b.archivedAt ?? 0) - (a.archivedAt ?? 0))
+  const hit = sorted.filter((l) => !q.trim() || l.name.toLowerCase().includes(q.trim().toLowerCase()))
+  const shown = all || q.trim() ? hit : hit.slice(0, 5)
+  return (
+    <>
+      {lanes.length > 5 && <input className="inp arc-q" placeholder="보관한 레인 찾기" value={q} onChange={(e) => setQ(e.target.value)} aria-label="보관한 레인 찾기" />}
+      <ul className="ln-arc">
+        {shown.map((l) => (
+          <li key={l.id}>
+            <span className="ic" aria-hidden="true">
+              <IconArchive size={16} stroke={1.8} />
+            </span>
+            <span className="tx">
+              <b>{l.name}</b>
+              <small>
+                {l.archivedAt ? `${fmtDate(l.archivedAt)} 보관, ` : ''}끝낸 일 {doneOf(l.id)}장
+              </small>
+            </span>
+            <button type="button" className="btn sm" onClick={() => onRestore(l.id)}>
+              되살리기
+            </button>
+          </li>
+        ))}
+        {!shown.length && <li className="arc-none">찾는 레인이 없어요</li>}
+      </ul>
+      {!q.trim() && hit.length > 5 && (
+        <button type="button" className="link-btn arc-more" onClick={() => setAll((v) => !v)}>
+          {all ? '접기' : `${hit.length - 5}개 더 보기`}
+        </button>
+      )}
+    </>
   )
 }
