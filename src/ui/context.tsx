@@ -8,6 +8,7 @@ export interface AskOptions {
   value?: string
   suggestions?: string[]
   ok: string
+  optional?: boolean
 }
 
 export interface HoldNote {

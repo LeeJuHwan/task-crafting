@@ -104,7 +104,7 @@ export function AskModal({ opts, onDone }: { opts: AskOptions; onDone: (v: strin
         className="ask-form"
         onSubmit={(e) => {
           e.preventDefault()
-          if (v.trim()) onDone(v.trim())
+          if (v.trim() || opts.optional) onDone(v.trim())
         }}
       >
         <h3 id="ask-t">{opts.title}</h3>
@@ -131,7 +131,7 @@ export function AskModal({ opts, onDone }: { opts: AskOptions; onDone: (v: strin
           <button className="btn" type="button" onClick={() => onDone(null)}>
             취소
           </button>
-          <button className="btn pri" type="submit" disabled={!v.trim()}>
+          <button className="btn pri" type="submit" disabled={!v.trim() && !opts.optional}>
             {opts.ok}
           </button>
         </div>
