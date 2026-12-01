@@ -1,4 +1,4 @@
-import { addIcon, ItemView, Notice, Plugin, PluginSettingTab, Setting, TFile, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
+import { addIcon, ItemView, Notice, Plugin, PluginSettingTab, Setting, TFile, setIcon, normalizePath, type App, type WorkspaceLeaf } from 'obsidian'
 import { MotionConfig } from 'motion/react'
 import { createRoot, type Root } from 'react-dom/client'
 import App_ from '../src/App'
@@ -196,6 +196,14 @@ class FlowSettingTab extends PluginSettingTab {
   display() {
     const { containerEl } = this
     containerEl.empty()
+    const setting = (this.app as App & { setting?: { openTabById?: (id: string) => unknown } }).setting
+    if (setting?.openTabById) {
+      const bar = containerEl.createDiv({ cls: 'setting-page-titlebar flow-settings-bar' })
+      const back = bar.createDiv({ cls: 'clickable-icon setting-page-back-button', attr: { 'aria-label': '커뮤니티 플러그인으로' } })
+      setIcon(back, 'chevron-left')
+      back.addEventListener('click', () => setting.openTabById?.('community-plugins'))
+      bar.createDiv({ cls: 'setting-page-title', text: 'TaskCrafting' })
+    }
     new Setting(containerEl)
       .setName('데이터 폴더')
       .setDesc('규칙과 모든 기록이 이 폴더의 flow.json 한 파일에 저장돼요. 카드 노트는 cards/, 회고 노트는 reviews/ 아래에 만들어져요.')

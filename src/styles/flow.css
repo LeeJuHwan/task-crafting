@@ -830,3 +830,5 @@
 .flow .sticky.mini .mini-marks + .mini-wait, .flow .sticky.mini .mini-marks + .mini-chk { margin-top: 4px; }
 .flow .sticky.mini .emo-sticker { left: -8px; top: -11px; font-size: 20px; }
 .flow .sticky.mini:hover { rotate: 0deg; translate: 0 -2px; }
+.flow-settings-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.flow-settings-bar .setting-page-title { font-weight: 600; }
