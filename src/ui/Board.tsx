@@ -788,11 +788,20 @@ function RelationLines({ card }: { card: Card }) {
       if (!raf) raf = window.requestAnimationFrame(loop)
     }
     schedule()
+    const box = svgRef.current?.parentElement
+    const ro = box ? new ResizeObserver(schedule) : null
+    if (box && ro) {
+      ro.observe(box)
+      box.querySelectorAll('.cell').forEach((c) => ro.observe(c))
+    }
     window.addEventListener('resize', schedule)
     window.addEventListener('scroll', schedule, true)
+    window.addEventListener('transitionend', schedule, true)
     return () => {
       window.cancelAnimationFrame(raf)
       raf = 0
+      ro?.disconnect()
+      window.removeEventListener('transitionend', schedule, true)
       window.removeEventListener('resize', schedule)
       window.removeEventListener('scroll', schedule, true)
     }
