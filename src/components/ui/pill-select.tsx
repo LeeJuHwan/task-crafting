@@ -5,14 +5,9 @@ import { cn } from '@/lib/utils'
 export interface PillOption {
   id: string
   label: ReactNode
-  /** 앞에 붙는 색 점 */
   color?: string
 }
 
-/**
- * Aceternity Tabs의 미끄러지는 알약을 한 개만 고르는 선택지로 쓴 것.
- * 고른 항목 뒤로 알약이 미끄러져 움직인다.
- */
 export function PillSelect({ options, value, onChange, label, className, multi }: { options: PillOption[]; value: string | string[] | null; onChange: (id: string) => void; label: string; className?: string; multi?: boolean }) {
   const uid = useId()
   const isOn = (id: string) => (Array.isArray(value) ? value.includes(id) : value === id)

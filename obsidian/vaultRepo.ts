@@ -9,20 +9,13 @@ interface FileData {
   events: StoredEvent[]
 }
 
-/**
- * 볼트 안 파일 하나(기본 흐름/flow.json)에 규칙과 모든 기록을 담는다.
- * 기록은 한 줄에 하나씩 써서, 동기화 도구나 git으로 볼 때도 차이가 읽힌다.
- * 쓰기는 잠깐 모았다가 한 번에 한다.
- */
 export class VaultRepo implements Repo {
   private data: FileData | null = null
   private timer: number | null = null
   private writing: Promise<void> = Promise.resolve()
-  /** 마지막으로 직접 쓴 내용. 파일이 바뀌었다는 알림이 와도 이것과 같으면 내가 쓴 것이다 */
   lastWritten = ''
   private app: App
   path: string
-  /** Obsidian이 볼트 파일 목록을 다 읽기 전에는 파일을 찾을 수 없어서, 그때까지 기다린다 */
   private ready: Promise<void>
 
   constructor(app: App, path: string, ready: Promise<void>) {
@@ -48,7 +41,6 @@ export class VaultRepo implements Repo {
         const d = JSON.parse(raw) as Partial<FileData>
         this.data = { app: 'flow', version: 1, config: { ...DEFAULT_CONFIG, ...(d.config ?? {}) }, events: Array.isArray(d.events) ? d.events : [] }
       } catch {
-        // 손상된 파일은 덮어쓰지 않도록 옆에 남겨 두고 새로 시작한다
         await vault.create(this.path.replace(/\.json$/, `.broken-${Date.now()}.json`), raw)
         this.data = { app: 'flow', version: 1, config: DEFAULT_CONFIG, events: [] }
       }
@@ -58,7 +50,6 @@ export class VaultRepo implements Repo {
     return this.data
   }
 
-  /** 다른 기기에서 파일이 바뀌었을 때 다시 읽게 한다 */
   forget() {
     this.data = null
   }

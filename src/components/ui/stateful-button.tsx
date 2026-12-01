@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 
-/** Aceternity Stateful Button: 누르면 버튼 안에서 돌다가 끝나면 체크가 뜬다 */
 export function StatefulButton({ onClick, children, className, disabled, doneLabel = '저장됨' }: { onClick: () => Promise<unknown> | void; children: ReactNode; className?: string; disabled?: boolean; doneLabel?: string }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done'>('idle')
   return (

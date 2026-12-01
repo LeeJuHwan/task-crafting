@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 
-/** Aceternity Expandable Card처럼 높이가 부드럽게 열리고 닫히는 묶음 */
 export function Expandable({ title, summary, children, defaultOpen = false }: { title: string; summary?: string; children: ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen)
   return (

@@ -1,7 +1,6 @@
 import { motion } from 'motion/react'
 import { useId, useState, type ReactNode } from 'react'
 
-/** 몇 주 추이를 선과 면으로. 마우스를 올리면 그 주 값이 보인다. */
 export function TrendArea({ values, labels, fmt, name }: { values: (number | null)[]; labels: string[]; fmt: (v: number) => string; name: string }) {
   const gid = useId()
   const [hover, setHover] = useState<number | null>(null)
@@ -58,7 +57,6 @@ export interface DonutPart {
   color: string
 }
 
-/** 도넛. 조각 사이에 2px 틈을 둬서 색이 비슷해도 구분된다. */
 export function Donut({ parts, size = 132, stroke = 16, center, sub, label }: { parts: DonutPart[]; size?: number; stroke?: number; center: ReactNode; sub?: string; label: string }) {
   const r = (size - stroke) / 2
   const C = 2 * Math.PI * r

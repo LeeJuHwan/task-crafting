@@ -1,4 +1,3 @@
-/** 우선순위 등급 표시. level 0이 가장 급하다 */
 export function PrioBadge({ name, level }: { name: string; level: number }) {
   return (
     <span className={`prio-b l${Math.min(level, 3)}`}>

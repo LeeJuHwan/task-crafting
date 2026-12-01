@@ -3,10 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 
 const COLORS = ['#f7da4d', '#f78cbb', '#8fd3ff', '#b6e36b', '#ffb05a', '#ffffff']
 
-/**
- * Aceternity Sparkles를 '끝냈다'는 순간에 맞게 줄인 것.
- * window에 'flow:sparkle' 이벤트({x, y})가 오면 그 자리에서 작은 조각이 한 번 터진다.
- */
 export function SparkleBurst() {
   const [bursts, setBursts] = useState<{ id: number; x: number; y: number }[]>([])
   const ref = useRef<HTMLDivElement>(null)
@@ -14,7 +10,6 @@ export function SparkleBurst() {
     const on = (e: Event) => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
       const d = (e as CustomEvent<{ x: number; y: number }>).detail
-      // 화면 좌표를 이 층의 좌표로 바꾼다. Obsidian 안에서는 흐름 화면이 창의 일부라서다
       const box = ref.current?.getBoundingClientRect()
       const x = d.x - (box?.left ?? 0)
       const y = d.y - (box?.top ?? 0)

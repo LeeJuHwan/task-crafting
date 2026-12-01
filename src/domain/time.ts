@@ -7,7 +7,6 @@ export function dayStart(t: number): number {
   return d.getTime()
 }
 
-/** 월요일 0시 */
 export function weekStart(t: number): number {
   const d = new Date(dayStart(t))
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7))

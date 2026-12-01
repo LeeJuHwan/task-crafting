@@ -1,5 +1,3 @@
-// TaskCrafting 소개 페이지. Aceternity 랜딩 구성(스포트라이트 히어로, 컨테이너 스크롤, 벤토 그리드)을 따른다.
-// 가운데 창 안에서는 예시 기록을 넣은 진짜 앱이 메모리 저장소로 돌아간다.
 import { motion, useScroll, useTransform, type MotionValue } from 'motion/react'
 import { useMemo, useRef, type ReactNode } from 'react'
 import App from '../App'
@@ -50,7 +48,6 @@ function Nav() {
   )
 }
 
-/** Aceternity Spotlight: 위에서 비스듬히 내려오는 빛 두 줄기가 천천히 흔들린다 */
 function Spotlight() {
   return (
     <div className="lp-spot" aria-hidden="true">
@@ -110,7 +107,6 @@ function Hero() {
   )
 }
 
-/** Aceternity Container Scroll Animation: 기울어진 창이 스크롤에 따라 바로 선다 */
 function Showcase() {
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start 0.25'] })
@@ -170,7 +166,6 @@ function Demo() {
   )
 }
 
-/** Aceternity Bento Grid */
 function Features() {
   return (
     <section className="lp-sec" id="features">
@@ -312,7 +307,6 @@ function Steps() {
   )
 }
 
-/** Aceternity Tracing Beam: 스크롤을 따라 세로 빛이 내려온다 */
 function Beam({ progress }: { progress: MotionValue<number> }) {
   const h = useTransform(progress, [0, 1], ['0%', '100%'])
   return (

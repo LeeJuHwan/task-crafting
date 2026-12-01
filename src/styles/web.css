@@ -1,2 +1,1 @@
-/* 웹으로 띄울 때만 쓰는 바탕. Obsidian에서는 불러오지 않는다 */
 html, body, #root { margin: 0; height: 100%; background: #111114; }

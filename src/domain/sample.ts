@@ -1,7 +1,6 @@
 import { DEFAULT_CONFIG, type Config, type Meaning, type WorkEvent } from './types'
 import { DAY, dayStart } from './time'
 
-/** 회고 미리보기용 예시 규칙. 사용자 규칙에는 들어가지 않는다. */
 export const SAMPLE_CONFIG: Config = {
   ...DEFAULT_CONFIG,
   statuses: [
@@ -78,7 +77,6 @@ const S: Ex[] = [
 
 const statusFor = (m: Meaning) => DEFAULT_CONFIG.statuses.find((s) => s.meaning === m)!.id
 
-/** 회고 화면 미리보기용 예시 기록. 저장하지 않는다. */
 export function sampleEvents(now: number): WorkEvent[] {
   const base = dayStart(now)
   const out: WorkEvent[] = []
