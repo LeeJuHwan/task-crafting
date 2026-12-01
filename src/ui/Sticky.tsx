@@ -44,6 +44,15 @@ export function StickyView(p: ViewProps) {
           </span>
         )}
         <span className="st-title">{p.card.title}</span>
+        {p.info.marks.length > 0 && (
+          <span className="mini-marks">
+            {p.info.marks.map((m) => (
+              <span key={m.id} className={`mini-mark m-${m.meaning}`} title={m.name} aria-label={m.name}>
+                {m.emoji || m.name.slice(0, 1)}
+              </span>
+            ))}
+          </span>
+        )}
         {p.meaning === 'waiting' ? (
           <span className="mini-wait">
             <span className="mw-on">{p.card.waitingOn}</span>
