@@ -31,6 +31,11 @@ export function Dialog({ onClose, className, labelledBy, label, children }: { on
         e.preventDefault()
         onClose()
       }}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') return
+        e.preventDefault()
+        onClose()
+      }}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       {children}
