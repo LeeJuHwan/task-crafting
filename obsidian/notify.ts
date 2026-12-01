@@ -36,7 +36,7 @@ function send(title: string, body: string, onClick: () => void) {
   }
 }
 
-export function checkNotify(store: BoardStore, opts: NotifyOptions, seen: NotifyState, now: number, open: { card: (id: string) => void; retro: () => void }): boolean {
+export function checkNotify(store: BoardStore, opts: NotifyOptions, seen: NotifyState, now: number, open: { card: (id: string) => void; board: () => void; retro: () => void }): boolean {
   const { config, state, events } = store.get()
   const wh = config.rules.workHours ?? DEFAULT_WORK_HOURS
   const day = dayStart(now)
@@ -48,14 +48,23 @@ export function checkNotify(store: BoardStore, opts: NotifyOptions, seen: Notify
   if (opts.stuck && hour >= wh.start && hour < wh.end) {
     const parents = parentIds(state)
     const limit = config.rules.remindAfterDays
+    const fresh: { id: string; title: string; age: number; why: string }[] = []
     for (const c of Object.values(state.cards)) {
       if (parents.has(c.id) || meaningOf(config, c.statusId) !== 'waiting') continue
       const age = daysSince(c.enteredAt, now)
       if (age < limit || seen.stuck[c.id] === day) continue
       seen.stuck[c.id] = day
       changed = true
-      const why = c.waitingOn.trim() || config.statuses.find((s) => s.id === c.statusId)?.name || ''
-      send(`${age}일째 멈춘 일`, why ? `${c.title}\n${why}` : c.title, () => open.card(c.id))
+      fresh.push({ id: c.id, title: c.title, age, why: c.waitingOn.trim() || config.statuses.find((s) => s.id === c.statusId)?.name || '' })
+    }
+    fresh.sort((a, b) => b.age - a.age)
+    if (fresh.length === 1) {
+      const f = fresh[0]
+      send(`${f.age}일째 멈춘 일`, f.why ? `${f.title}\n${f.why}` : f.title, () => open.card(f.id))
+    } else if (fresh.length > 1) {
+      const lines = fresh.slice(0, 3).map((f) => `${f.title} (${f.age}일)`)
+      if (fresh.length > 3) lines.push(`외 ${fresh.length - 3}장`)
+      send(`멈춘 일 ${fresh.length}장`, lines.join('\n'), open.board)
     }
     for (const id of Object.keys(seen.stuck)) {
       if (!state.cards[id] || meaningOf(config, state.cards[id].statusId) !== 'waiting') {

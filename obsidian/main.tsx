@@ -111,6 +111,7 @@ export default class FlowPlugin extends Plugin {
         if (!stuck && !retro) return
         const changed = checkNotify(this.store, { stuck, retro }, this.settings.notified, Date.now(), {
           card: (id) => void this.openBoard().then(() => window.setTimeout(() => this.host.events.dispatchEvent(new CustomEvent('open-card', { detail: id })), 60)),
+          board: () => void this.openBoard(),
           retro: () => {
             this.host.prefs.set('flow:scale', 'day')
             void this.openView('review')
