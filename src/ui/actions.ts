@@ -1,6 +1,6 @@
 import { expediteIds, isExpedite, meaningOf, wipIds } from '../domain/metrics'
 import { uid } from '../store/boardStore'
-import { ALL, groupOfCard, scoped, type Scope } from '../domain/scope'
+import { ALL, groupOfCard, scoped, waitReasons, type Scope } from '../domain/scope'
 import { holdsOf } from '../domain/tracking'
 import { eul } from '../domain/josa'
 import { useApp } from './context'
@@ -59,7 +59,7 @@ export function useActions() {
       const r = await ask({
         title: '무엇 때문에 멈췄나요?',
         body: '',
-        suggestions: [...new Set(Object.values(state.cards).map((x) => x.waitingOn.trim()).filter(Boolean))],
+        suggestions: waitReasons(state, config, c),
         value: c.waitingOn,
         ok: `${target.name}에 두기`,
         optional: true,

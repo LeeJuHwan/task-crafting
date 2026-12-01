@@ -15,6 +15,7 @@ import { DoneCheck } from './Badges'
 import { EMOJIS } from './emojis'
 import { EmojiPicker } from './EmojiPicker'
 import { MemoField } from './MemoField'
+import { waitReasons } from '../domain/scope'
 import { CardPicker } from './CardPicker'
 import { useApp } from './context'
 
@@ -102,7 +103,7 @@ export function CardPanel({ id }: { id: string }) {
   const queueIdx = meaning === 'queue' || meaning === 'active' ? state.columns[c.statusId].indexOf(id) : -1
   const age = daysSince(c.enteredAt, Date.now())
   const bg = colorOf(c, config)
-  const waitSugg = [...new Set(Object.values(state.cards).map((x) => x.waitingOn.trim()).filter(Boolean))].slice(0, 6)
+  const waitSugg = waitReasons(state, config, c).slice(0, 6)
   const edit = (patch: EditablePatch) => void store.dispatch({ type: 'edited', id, patch })
 
   const commit = (k: keyof typeof draft) => {

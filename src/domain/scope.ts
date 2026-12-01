@@ -66,3 +66,11 @@ export function scoped<T extends Snapshot>(snap: T, scope: Scope): T {
     config: { ...config, lanes, rules: { ...config.rules, wipLimit: limit } },
   }
 }
+
+export function waitReasons(state: BoardState, config: Config, card: Pick<Card, 'laneId'>): string[] {
+  const g = groupOfCard(config, card)
+  const pool = Object.values(state.cards)
+    .filter((c) => c.waitingOn.trim() && (g == null || groupOfCard(config, c) === g))
+    .sort((a, b) => b.enteredAt - a.enteredAt)
+  return [...new Set(pool.map((c) => c.waitingOn.trim()))]
+}
