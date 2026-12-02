@@ -22,15 +22,15 @@ const short = (t: number) => {
   return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
-function Delta({ now, prev, better, unit = '', than = '지난주' }: { now: number | null; prev: number | null; better: 'up' | 'down'; unit?: string; than?: string }) {
+function Delta({ now, prev, better, unit = '', than = '지난주', fmt }: { now: number | null; prev: number | null; better: 'up' | 'down'; unit?: string; than?: string; fmt?: (v: number) => string }) {
   if (now == null || prev == null) return <span className="dtag">{than} 기록 없음</span>
   const d = Math.round((now - prev) * 10) / 10
   if (d === 0) return <span className="dtag">{than}와 같음</span>
   const good = d > 0 === (better === 'up')
   return (
-    <span className={`dtag ${good ? 'good' : 'bad'}`} title={`${than} ${prev}${unit}`}>
-      <span aria-hidden="true">{d > 0 ? '▲' : '▼'}</span> {Math.abs(d)}
-      {unit}
+    <span className={`dtag ${good ? 'good' : 'bad'}`} title={`${than} ${fmt ? fmt(prev) : prev + unit}`}>
+      <span aria-hidden="true">{d > 0 ? '▲' : '▼'}</span> {fmt ? fmt(Math.abs(d)) : Math.abs(d)}
+      {!fmt && unit}
       <small>{than} 대비</small>
     </span>
   )
@@ -489,13 +489,12 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                 <Metric
                   name="걸린 시간"
                   ask="시작부터 끝까지 며칠 걸렸나"
-                  value={r.flowTimeMedian == null ? '–' : r.flowTimeMedian < 1 ? '당일' : r.flowTimeMedian.toFixed(1)}
-                  unit={r.flowTimeMedian != null && r.flowTimeMedian >= 1 ? '일' : undefined}
+                  value={r.flowTimeMedian == null ? '–' : fmtHours(r.flowTimeMedian * DAY)}
                   delta={
-                    <Delta now={r.flowTimeMedian == null ? null : Math.round(r.flowTimeMedian * 10) / 10} prev={prev.flowTimeMedian == null ? null : Math.round(prev.flowTimeMedian * 10) / 10} better="down" unit="일" />
+                    <Delta now={r.flowTimeMedian == null ? null : Math.round(r.flowTimeMedian * 10) / 10} prev={prev.flowTimeMedian == null ? null : Math.round(prev.flowTimeMedian * 10) / 10} better="down" fmt={(v) => fmtHours(v * DAY)} />
                   }
                 >
-                  <TrendArea name="걸린 시간" labels={wl} values={weeks.map((w) => (w.flowTimeMedian == null ? null : Math.round(w.flowTimeMedian * 10) / 10))} fmt={(v) => (v < 1 ? '당일' : `${v}일`)} />
+                  <TrendArea name="걸린 시간" labels={wl} values={weeks.map((w) => (w.flowTimeMedian == null ? null : Math.round(w.flowTimeMedian * 10) / 10))} fmt={(v) => fmtHours(v * DAY)} />
                 </Metric>
                 <Metric
                   name="홀딩"
@@ -844,6 +843,7 @@ function DayRetro({ day, now, src }: { day: number; now: number; src: Src }) {
 }
 
 const hrs = (ms: number) => Math.round((ms / 3_600_000) * 10) / 10
+const fromH = (h: number) => fmtHours(h * 3_600_000)
 
 function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
   const offs = [6, 5, 4, 3, 2, 1, 0]
@@ -883,8 +883,8 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
         <Metric name="들어온 일" ask="새로 붙인 카드" value={<CountUp value={arrived(day)} />} unit="장" tone={arrived(day) > doneOf(r) && arrived(day) > 0 ? 'bad' : ''} delta={<Delta now={arrived(day)} prev={arrived(day - DAY)} better="down" unit="장" than="어제" />}>
           <TrendArea name="들어온 일" labels={labels} values={offs.map((i) => arrived(day - i * DAY))} fmt={(v) => `${v}장`} />
         </Metric>
-        <Metric name="작업 시간" ask="실제로 손댄 시간" value={hrs(r.active)} unit="h" delta={<Delta now={hrs(r.active)} prev={hrs(prev.active)} better="up" unit="h" than="어제" />}>
-          <TrendArea name="작업 시간" labels={labels} values={days.map((d) => hrs(d.active))} fmt={(v) => `${v}h`} />
+        <Metric name="작업 시간" ask="실제로 손댄 시간" value={fmtHours(r.active)} delta={<Delta now={hrs(r.active)} prev={hrs(prev.active)} better="up" fmt={fromH} than="어제" />}>
+          <TrendArea name="작업 시간" labels={labels} values={days.map((d) => hrs(d.active))} fmt={fromH} />
         </Metric>
         <Metric name="업무 효율성" ask="작업과 대기 중 작업 비율" value={eff == null ? '–' : eff} unit={eff == null ? undefined : '%'} delta={<Delta now={eff} prev={effOf(prev)} better="up" unit="%" than="어제" />}>
           <TrendArea name="업무 효율성" labels={labels} values={days.map(effOf)} fmt={(v) => `${v}%`} />
@@ -892,8 +892,8 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
         <Metric name="동시 진행" ask="시작하고 안 끝난 일이 가장 많을 때" value={<CountUp value={w.maxLoad} />} unit="장" tone={w.maxActive > src.config.rules.wipLimit ? 'bad' : ''} delta={<Delta now={w.maxLoad} prev={wPrev.maxLoad} better="down" unit="장" than="어제" />}>
           <TrendArea name="동시 진행" labels={labels} values={reps.map((x) => x.maxLoad)} fmt={(v) => `${v}장`} />
         </Metric>
-        <Metric name="걸린 시간" ask="이날 끝낸 일의 시작부터 끝까지" value={flow(w) == null ? '–' : flow(w)} unit={flow(w) == null ? undefined : 'h'} delta={<Delta now={flow(w)} prev={flow(wPrev)} better="down" unit="h" than="어제" />}>
-          <TrendArea name="걸린 시간" labels={labels} values={reps.map(flow)} fmt={(v) => `${v}h`} />
+        <Metric name="걸린 시간" ask="이날 끝낸 일의 시작부터 끝까지" value={flow(w) == null ? '–' : fromH(flow(w)!)} delta={<Delta now={flow(w)} prev={flow(wPrev)} better="down" fmt={fromH} than="어제" />}>
+          <TrendArea name="걸린 시간" labels={labels} values={reps.map(flow)} fmt={fromH} />
         </Metric>
         <Metric name="홀딩" ask="다른 업무로 끊긴 횟수" value={<CountUp value={r.holds} />} unit="번" delta={<Delta now={r.holds} prev={prev.holds} better="down" unit="번" than="어제" />}>
           <TrendArea name="홀딩" labels={labels} values={days.map((d) => d.holds)} fmt={(v) => `${v}번`} />

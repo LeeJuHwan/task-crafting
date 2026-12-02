@@ -163,10 +163,13 @@ export function timeReport(events: WorkEvent[], state: BoardState, config: Confi
 export const effOf = (r: TimeReport) => (r.active + r.wait > 0 ? Math.round((r.active / (r.active + r.wait)) * 100) : null)
 
 export function fmtHours(ms: number): string {
-  if (ms <= 0) return '0h'
-  const h = ms / 3_600_000
-  if (h < 1) return `${Math.max(1, Math.round(h * 60))}분`
-  return `${h < 10 ? h.toFixed(1).replace(/\.0$/, '') : Math.round(h)}h`
+  const min = Math.round(ms / 60_000)
+  if (min <= 0) return '0분'
+  if (min < 60) return `${min}분`
+  const h = Math.floor(min / 60)
+  if (h < 24) return min % 60 && h < 10 ? `${h}시간 ${min % 60}분` : `${h}시간`
+  const d = Math.floor(h / 24)
+  return h % 24 ? `${d}일 ${h % 24}시간` : `${d}일`
 }
 
 export const fmtMinutes = (m: number) => (m < 60 ? `${m}분` : `${m % 60 ? (m / 60).toFixed(1) : m / 60}시간`)
