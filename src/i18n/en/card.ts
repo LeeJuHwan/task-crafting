@@ -1,4 +1,13 @@
 const en: Record<string, string> = {
+  '상위 업무, 먼저 할 일, 나를 기다리는 사람': 'Parent, do first, waiting on me',
+  '카드 ID, 마감일, 레인': 'Card ID, due date, lane',
+  '카드 ID, 마감일': 'Card ID, due date',
+  '{max} 이하로 넣어 주세요': 'Up to {max}',
+  '숫자만 넣어 주세요': 'Numbers only',
+  '분': 'm',
+  '시간': 'h',
+  '다시 시작': 'Resume',
+  '홀딩 끝, 다시 시작': 'Hold ended, resumed',
   // history
   '(지운 상태)': '(deleted status)',
   '{status} 칸에 붙임': 'Added to {status}',

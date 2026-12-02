@@ -114,6 +114,7 @@
 .flow .exp-t { font-size: var(--fs-s); font-weight: 700; white-space: nowrap; }
 .flow .exp-s { flex: 1; min-width: 0; font-size: var(--fs-xs); color: var(--f-ink3); text-align: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flow .exp-ch { margin-inline-start: auto; color: var(--f-ink3); font-size: 18px; line-height: 1; }
+.flow .exp-s.muted { opacity: 0.6; }
 .flow .exp-s + .exp-ch { margin-inline-start: 0; }
 .flow .exp-b { overflow: hidden; }
 .flow .exp-in { padding: 2px 14px 16px; display: flex; flex-direction: column; gap: var(--sp-4); }

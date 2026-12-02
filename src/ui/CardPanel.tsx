@@ -117,8 +117,12 @@ export function CardPanel({ id }: { id: string }) {
     edit({ [k]: v })
   }
   const pendingAfter = c.after.filter((a) => state.cards[a] && meaningOf(config, state.cards[a].statusId) !== 'done')
-  const linkSummary = [parent && t('상위: {title}', { title: parent.title }), c.after.length > 0 && t('먼저 할 일 {a}/{b}', { a: pendingAfter.length, b: c.after.length }), deps.length > 0 && t('기다리는 일 {n}', { n: deps.length }), c.blocking && t('나를 기다림: {who}', { who: c.blocking })].filter(Boolean).join(', ') || t('없음')
-  const infoSummary = [c.ref, c.due && t('마감 {date}', { date: c.due.slice(5).replace('-', '/') }), config.lanes.find((l) => l.id === c.laneId)?.name].filter(Boolean).join(', ') || t('없음')
+  const linkVals = [parent && t('상위: {title}', { title: parent.title }), c.after.length > 0 && t('먼저 할 일 {a}/{b}', { a: pendingAfter.length, b: c.after.length }), deps.length > 0 && t('기다리는 일 {n}', { n: deps.length }), c.blocking && t('나를 기다림: {who}', { who: c.blocking })].filter(Boolean)
+  const linkSummary = linkVals.join(', ') || t('상위 업무, 먼저 할 일, 나를 기다리는 사람')
+  const infoVals = [c.ref, c.due && t('마감 {date}', { date: c.due.slice(5).replace('-', '/') }), config.lanes.find((l) => l.id === c.laneId)?.name].filter(Boolean)
+  const infoSummary = infoVals.join(', ') || (config.lanes.length ? t('카드 ID, 마감일, 레인') : t('카드 ID, 마감일'))
+  const secOpen = (k: string) => host.prefs.get(`flow:sec:${k}`) !== '0'
+  const setSec = (k: string) => (v: boolean) => host.prefs.set(`flow:sec:${k}`, v ? '1' : '0')
 
   return (
     <motion.aside
@@ -349,7 +353,7 @@ export function CardPanel({ id }: { id: string }) {
           </section>
 
           <div className="exp-group">
-            <Expandable title={t('연결')} summary={linkSummary}>
+            <Expandable title={t('연결')} summary={linkSummary} muted={!linkVals.length} defaultOpen={secOpen('links')} onOpenChange={setSec('links')}>
               <div className="pf">
                 <span className="pf-t">{t('상위 업무')}</span>
                 {parent ? (
@@ -441,7 +445,7 @@ export function CardPanel({ id }: { id: string }) {
               </div>
             </Expandable>
 
-            <Expandable title={t('카드 정보')} summary={infoSummary}>
+            <Expandable title={t('카드 정보')} summary={infoSummary} muted={!infoVals.length} defaultOpen={secOpen('info')} onOpenChange={setSec('info')}>
               <div className="two">
                 <div className="pf">
                   <label className="pf-t" htmlFor="f-ref">

@@ -1,13 +1,18 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 
-export function Expandable({ title, summary, children, defaultOpen = false }: { title: string; summary?: string; children: ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen)
+export function Expandable({ title, summary, children, defaultOpen = false, muted = false, open: openProp, onOpenChange }: { title: string; summary?: string; children: ReactNode; defaultOpen?: boolean; muted?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void }) {
+  const [openState, setOpenState] = useState(defaultOpen)
+  const open = openProp ?? openState
+  const setOpen = (v: boolean) => {
+    setOpenState(v)
+    onOpenChange?.(v)
+  }
   return (
     <div className={`expandable ${open ? 'open' : ''}`}>
       <button type="button" className="exp-h" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="exp-t">{title}</span>
-        {!open && summary && <span className="exp-s">{summary}</span>}
+        {!open && summary && <span className={`exp-s ${muted ? 'muted' : ''}`}>{summary}</span>}
         <motion.span className="exp-ch" aria-hidden="true" animate={{ rotate: open ? 90 : 0 }} transition={{ duration: 0.2 }}>
           ›
         </motion.span>
