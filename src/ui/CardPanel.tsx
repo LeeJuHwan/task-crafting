@@ -13,6 +13,7 @@ import { uid, useBoard } from '../store/boardStore'
 import { useActions } from './actions'
 import { DoneCheck } from './Badges'
 import { EMOJIS } from './emojis'
+import { DatePicker } from './DatePicker'
 import { EmojiPicker } from './EmojiPicker'
 import { MemoField } from './MemoField'
 import { waitReasons } from '../domain/scope'
@@ -450,9 +451,7 @@ export function CardPanel({ id }: { id: string }) {
                   <label className="pf-t" htmlFor="f-due">
                     종료일 (마감)
                   </label>
-                  <GlowField>
-                    <input id="f-due" className="gf-inp" type="date" value={c.due} onChange={(e) => edit({ due: e.target.value })} />
-                  </GlowField>
+                  <DatePicker id="f-due" value={c.due} onChange={(v) => v !== c.due && edit({ due: v })} />
                 </div>
               </div>
               {config.lanes.length > 0 && (
