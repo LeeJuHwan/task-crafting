@@ -400,7 +400,8 @@
 .flow .cap-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
 .flow .cap-head span { font-size: var(--fs-s); color: var(--f-ink3); }
 .flow .cap-paper { position: relative; display: flex; flex-direction: column; gap: var(--sp-3); padding: 18px 20px 14px; color: var(--s-ink); rotate: -0.4deg; border-radius: var(--s-curl); background-image: var(--s-glue); box-shadow: var(--s-shadow-hi); transition: background-color 0.2s; }
-.flow .cap-paper:focus-within { box-shadow: var(--s-shadow-hi), 0 0 0 2px var(--f-focus); }
+.flow .cap-paper:focus-within { rotate: none; box-shadow: var(--s-shadow-hi), 0 0 0 2px var(--f-focus); }
+.flow .panel-sticky:focus-within { rotate: none; }
 .flow .cap-in { width: 100%; min-height: 88px; border: 0; padding: 0; background: transparent; resize: none; color: var(--s-ink); font-size: 18px; font-weight: 800; line-height: 1.5; letter-spacing: -0.02em; }
 .flow .cap-in:focus { outline: none; }
 .flow .cap-tip { font-size: var(--fs-xs); font-weight: 600; color: var(--s-sub); }
