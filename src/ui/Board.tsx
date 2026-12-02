@@ -177,7 +177,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
         ...pickedCard.after,
         ...dependents(pickedCard, state).map((c) => c.id),
         ...(pickedCard.parentId ? [pickedCard.parentId] : []),
-        ...Object.values(state.cards).filter((c) => c.parentId === pickedCard.id || (pickedCard.parentId && c.parentId === pickedCard.parentId)).map((c) => c.id),
+        ...Object.values(state.cards).filter((c) => c.parentId === pickedCard.id).map((c) => c.id),
       ])
     : null
   const showRelated = !!related && related.size > 1
