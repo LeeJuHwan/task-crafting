@@ -101,7 +101,7 @@ function Hero() {
             View on GitHub
           </a>
         </div>
-        <small>Free and open source · Works offline · Interface in Korean</small>
+        <small>Free and open source. Works offline. In English and Korean.</small>
       </motion.div>
     </section>
   )
@@ -117,7 +117,7 @@ function Showcase() {
     <section className="lp-show" ref={ref}>
       <div className="lp-head">
         <h2>Your whole week, on one board</h2>
-        <p>This is the real plugin running with sample data. Drag a sticky, open one, or switch to 회고 and 지표.</p>
+        <p>This is the real plugin running with sample data. Drag a sticky, open one, or switch to Retro and Metrics.</p>
       </div>
       <div className="lp-stage">
         <motion.div className="lp-window" style={{ rotateX: rotate, scale, y: lift }}>
@@ -181,7 +181,7 @@ function Features() {
               <Sticky c="#8ccbf5">Review PR</Sticky>
             </div>
             <div className="limit">
-              <span>Limit 2 · 1 over</span>
+              <span>Limit 2, 1 over</span>
             </div>
             <Sticky c="#f78cbb" spill>
               Partner inquiry
@@ -204,14 +204,25 @@ function Features() {
             ))}
           </div>
         </Cell>
-        <Cell title="Your own priority levels" body="P1 to P3, or Urgent, High and Normal. Each sticky gets a stamp, separate from the order you pull work in.">
-          <div className="v-prio">
-            <span className="l0">▮▮▮ Urgent</span>
-            <span className="l1">▮▮ High</span>
-            <span className="l2">▮ Normal</span>
+        <Cell title="Lane groups with their own limits" body="Keep work and study on one board without sharing a limit. Each group gets its own WIP limit, tab and review.">
+          <div className="v-groups">
+            {[
+              ['Work', '3/4', ['#f7da4d', '#8ccbf5', '#ffae5c']],
+              ['Learning', '2/2', ['#c4a8ff', '#c4a8ff']],
+            ].map(([n, v, cs]) => (
+              <div key={n as string}>
+                <b>{n}</b>
+                <span>
+                  {(cs as string[]).map((c, i) => (
+                    <i key={i} style={{ background: c }} />
+                  ))}
+                </span>
+                <em>{v}</em>
+              </div>
+            ))}
           </div>
         </Cell>
-        <Cell wide title="A weekly review that writes itself" body="See what you touched each day, what you finished, and why limits were broken. Leave one change for next week, and it comes back pinned.">
+        <Cell wide title="Daily and weekly retros that write themselves" body="See what you touched each day, what you finished, and why limits were broken. Leave one change for tomorrow or next week, and it comes back pinned. An optional reminder nudges you at the end of the day.">
           <div className="v-week">
             {[
               ['Mon', ['#f7da4d', '#8ccbf5']],
@@ -231,6 +242,21 @@ function Features() {
             ))}
           </div>
         </Cell>
+        <Cell title="Stopped time, by reason" body="Moving a card to waiting asks what is holding it up. The review adds up how long each reason kept work stopped.">
+          <div className="v-stops">
+            {[
+              ['Code review', '1d 4h', 100],
+              ['QA', '6h', 45],
+              ['Design sign-off', '3h', 24],
+            ].map(([n, v, w]) => (
+              <div key={n as string}>
+                <span>{n}</span>
+                <i style={{ width: `${w}%` }} />
+                <b>{v}</b>
+              </div>
+            ))}
+          </div>
+        </Cell>
         <Cell title="Flow metrics" body="Throughput, flow time, flow efficiency and load, with four-week trends.">
           <div className="v-metric">
             <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -243,7 +269,7 @@ function Features() {
             </div>
           </div>
         </Cell>
-        <Cell title="Plain files in your vault" body="One JSON file holds the board. Card notes and weekly reviews are ordinary Markdown.">
+        <Cell title="Plain files in your vault" body="One JSON file holds the board. Card memos link to any note with [[ ]], and reviews are ordinary Markdown.">
           <div className="v-files">
             <span className="dir">TaskCrafting/</span>
             <span>flow.json</span>
@@ -279,7 +305,7 @@ function Sticky({ c, children, spill }: { c: string; children: ReactNode; spill?
 const STEPS = [
   { k: 'Install', t: 'Find TaskCrafting in Community plugins and enable it.', code: 'Settings → Community plugins → Browse' },
   { k: 'Capture', t: 'Open the board and write one task per line. Each line becomes a sticky.', code: 'TaskCrafting: Add work' },
-  { k: 'Review', t: 'At the end of the week, check 회고 and 지표, then leave one change for next week.', code: 'reviews/2026-W48.md' },
+  { k: 'Review', t: 'At the end of the week, check Retro and Metrics, then leave one change for next week.', code: 'reviews/2026-W48.md' },
 ]
 
 function Steps() {

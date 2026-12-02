@@ -1,8 +1,8 @@
-import { DEFAULT_CONFIG, type Config, type Meaning, type WorkEvent } from './types'
+import { defaultConfig, type Config, type Meaning, type WorkEvent } from './types'
 import { DAY, dayStart } from './time'
 
 export const SAMPLE_CONFIG: Config = {
-  ...DEFAULT_CONFIG,
+  ...defaultConfig(),
   statuses: [
     { id: 's-queue', name: 'To do', meaning: 'queue', limit: 5 },
     { id: 's-active', name: 'In progress', meaning: 'active' },
@@ -10,10 +10,15 @@ export const SAMPLE_CONFIG: Config = {
     { id: 's-done', name: 'Done', meaning: 'done' },
     { id: 's-park', name: 'Backlog', meaning: 'parked' },
   ],
+  groups: [
+    { id: 'g-work', name: 'Work', wipLimit: 4 },
+    { id: 'g-learn', name: 'Learning', wipLimit: 2 },
+  ],
   lanes: [
-    { id: 'l-unplanned', name: 'Unplanned' },
-    { id: 'l-project', name: 'Projects' },
-    { id: 'l-ops', name: 'Maintenance' },
+    { id: 'l-unplanned', name: 'Unplanned', groupId: 'g-work' },
+    { id: 'l-project', name: 'Projects', groupId: 'g-work' },
+    { id: 'l-ops', name: 'Maintenance', groupId: 'g-work' },
+    { id: 'l-study', name: 'Study', groupId: 'g-learn' },
   ],
   colors: [
     { id: 'c-dev', name: 'Dev', color: '#f7da4d' },
@@ -21,6 +26,7 @@ export const SAMPLE_CONFIG: Config = {
     { id: 'c-ops', name: 'Ops', color: '#ffae5c' },
     { id: 'c-cx', name: 'CX', color: '#f78cbb' },
     { id: 'c-improve', name: 'Improve', color: '#b6e36a' },
+    { id: 'c-learn', name: 'Learning', color: '#c4a8ff' },
   ],
   priorities: [
     { id: 'p-1', name: 'P1' },
@@ -46,6 +52,7 @@ interface Ex {
   ref?: string
   dots?: number
   p?: 1 | 2 | 3
+  lane?: string
 }
 const S: Ex[] = [
   { t: 'Design new refund policy', c: 'c-dev', steps: [[-27, 'queue'], [-26, 'active'], [-6, 'done']], marks: ['m-refund'] },
@@ -73,9 +80,13 @@ const S: Ex[] = [
   { t: 'Seller refund policy API', p: 2, c: 'c-dev', ref: 'TASK-113', steps: [[-6, 'queue']], marks: ['m-refund'], after: [17] },
   { t: 'Change refund policy', p: 2, c: 'c-dev', steps: [[-6, 'queue'], [-5, 'active']] },
   { t: 'Migrate k8s secrets', c: 'c-ops', steps: [[-24, 'queue'], [-23, 'active'], [-9, 'parked']] },
+  { t: 'Read Making Work Visible, ch. 4', c: 'c-learn', lane: 'l-study', steps: [[-4, 'queue'], [-3, 'active']] },
+  { t: 'Prepare mentoring questions', c: 'c-learn', lane: 'l-study', steps: [[-5, 'queue'], [-4, 'active'], [-2, 'waiting', 'Mentoring session']] },
+  { t: 'Kotlin coroutines course', c: 'c-learn', lane: 'l-study', steps: [[-6, 'queue']] },
+  { t: 'Finish JPA study notes', c: 'c-learn', lane: 'l-study', steps: [[-9, 'queue'], [-8, 'active'], [-5, 'done']] },
 ]
 
-const statusFor = (m: Meaning) => DEFAULT_CONFIG.statuses.find((s) => s.meaning === m)!.id
+const statusFor = (m: Meaning) => SAMPLE_CONFIG.statuses.find((s) => s.meaning === m)!.id
 
 export function sampleEvents(now: number): WorkEvent[] {
   const base = dayStart(now)
@@ -87,7 +98,7 @@ export function sampleEvents(now: number): WorkEvent[] {
       const at = base + d * DAY + (9 * 60 + ci * 9 + si * 40) * 60_000
       if (si === 0) {
         const startIn: Meaning = meaning === 'parked' ? 'parked' : 'queue'
-        const laneId = x.int ? 'l-unplanned' : x.c === 'c-ops' ? 'l-ops' : 'l-project'
+        const laneId = x.lane ?? (x.int ? 'l-unplanned' : x.c === 'c-ops' ? 'l-ops' : 'l-project')
         out.push({ type: 'created', at: at - 60_000, id, title: x.t, colorId: x.c, marks, priorityId: x.p ? `p-${x.p}` : null, laneId, statusId: statusFor(startIn), meaning: startIn })
         if (startIn === meaning) return
       }
