@@ -8,7 +8,7 @@ import { AppCtx, type AppApi } from '../src/ui/context'
 import { RulesView } from '../src/ui/RulesView'
 import { VaultRepo } from './vaultRepo'
 import { openCardNote, writeRetroNote } from './notes'
-import { askPermission, checkNotify, type NotifyState } from './notify'
+import { askPermission, checkNotify, permissionState, send, type NotifyState } from './notify'
 import { detectLang, setLang, t, type LangPref } from '../src/i18n'
 import * as obsidian from 'obsidian'
 
@@ -332,6 +332,15 @@ class FlowSettingTab extends PluginSettingTab {
       .setName(t('하루 마감 회고'))
       .setDesc(t('업무 시간이 끝날 즈음, 오늘 회고를 아직 안 남겼으면 알려요.'))
       .addToggle((x) => x.setValue(this.plugin.settings.notifyRetro).onChange(toggleNotify('notifyRetro')))
+    new Setting(containerEl)
+      .setName(t('테스트 알림'))
+      .setDesc(t('지금 알림을 하나 보내 봐요. 알림이 안 보이면 시스템 설정에서 Obsidian 알림을 허용해 주세요.'))
+      .addButton((b) =>
+        b.setButtonText(t('보내기')).onClick(() => {
+          const via = send('TaskCrafting', t('알림이 잘 와요.'), () => {})
+          new Notice(t('보낸 방법: {via} ({state})', { via, state: permissionState() }), 8000)
+        }),
+      )
     new Setting(containerEl).setName(t('내 규칙')).setHeading()
     const host = containerEl.createDiv({ cls: 'flow-settings' })
     const api: AppApi = {

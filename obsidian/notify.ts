@@ -2,6 +2,7 @@ import { meaningOf, parentIds } from '../src/domain/metrics'
 import { dayStart, daysSince } from '../src/domain/time'
 import { DEFAULT_WORK_HOURS } from '../src/domain/types'
 import type { BoardStore } from '../src/store/boardStore'
+import { Notice } from 'obsidian'
 import { t } from '../src/i18n'
 
 export interface NotifyState {
@@ -27,14 +28,62 @@ export async function askPermission(): Promise<boolean> {
   return (await Notification.requestPermission()) === 'granted'
 }
 
-function send(title: string, body: string, onClick: () => void) {
-  if (!canNotify() || Notification.permission !== 'granted') return
-  const n = new Notification(title, { body, silent: false })
-  n.onclick = () => {
-    window.focus()
-    onClick()
-    n.close()
+interface NativeNotification {
+  on(event: 'click', cb: () => void): void
+  show(): void
+}
+interface NativeNotificationCtor {
+  new (o: { title: string; body: string }): NativeNotification
+  isSupported(): boolean
+}
+
+function nativeCtor(): NativeNotificationCtor | null {
+  try {
+    const req = (window as unknown as { require?: (m: string) => { remote?: { Notification?: NativeNotificationCtor } } }).require
+    const N = req?.('electron')?.remote?.Notification
+    return N && N.isSupported() ? N : null
+  } catch {
+    return null
   }
+}
+
+export type SentVia = 'system' | 'web' | 'app'
+
+export function send(title: string, body: string, onClick: () => void): SentVia {
+  const N = nativeCtor()
+  if (N) {
+    try {
+      const n = new N({ title, body })
+      n.on('click', () => {
+        window.focus()
+        onClick()
+      })
+      n.show()
+      return 'system'
+    } catch {
+      /* fall through */
+    }
+  }
+  if (canNotify() && Notification.permission === 'granted') {
+    try {
+      const n = new Notification(title, { body, silent: false })
+      n.onclick = () => {
+        window.focus()
+        onClick()
+        n.close()
+      }
+      return 'web'
+    } catch {
+      /* fall through */
+    }
+  }
+  const notice = new Notice(`${title}\n${body}`, 15_000)
+  notice.messageEl.addEventListener('click', () => onClick())
+  return 'app'
+}
+
+export function permissionState(): string {
+  return nativeCtor() ? 'system' : canNotify() ? `web:${Notification.permission}` : 'none'
 }
 
 export function checkNotify(store: BoardStore, opts: NotifyOptions, seen: NotifyState, now: number, open: { card: (id: string) => void; board: () => void; retro: () => void }): boolean {

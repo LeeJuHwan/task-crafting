@@ -1,4 +1,9 @@
 const en: Record<string, string> = {
+  '테스트 알림': 'Test notification',
+  '지금 알림을 하나 보내 봐요. 알림이 안 보이면 시스템 설정에서 Obsidian 알림을 허용해 주세요.': 'Send one now. If nothing shows up, allow notifications for Obsidian in system settings.',
+  '보내기': 'Send',
+  '알림이 잘 와요.': 'Notifications work.',
+  '보낸 방법: {via} ({state})': 'Sent via {via} ({state})',
   '화면 캡처': 'Capture screen',
   '{n}일@short': '{n}d',
   '{n}번@order': '#{n}',
