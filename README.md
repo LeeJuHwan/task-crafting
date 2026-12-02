@@ -31,13 +31,14 @@ You can bind a hotkey to **Add work** in **Settings → Hotkeys**.
 - **WIP limit.** When a column is over its limit, its header shows how far over it is. Moving a card into a full column asks you to send another card back to to-do, or to leave a reason.
 - **Urgent limit.** Pick one priority level as urgent and give it its own small limit, so urgent work does not keep breaking the normal one.
 - **Time thieves.** Too much WIP, unplanned work, dependencies, neglected work and conflicting priorities are counted at the top of the board. Click one to highlight its stickies.
-- **Holds.** Press **Hold +1** when something pulls you off a card. Each hold is a pink dot. Add a reason and how long it took later, if you want.
+- **Holds.** Press **Hold +1** when something pulls you off a card. Each hold is a pink dot, and its time runs until you press **Resume** or move the card. Add a reason and adjust the time if you want.
 - **Lane groups.** Group lanes, such as work and study, so each group has its own WIP limit and tab. Hide lanes you do not need right now.
 - **Waiting reasons.** Moving a card to a waiting column asks what is holding it up. Reasons you used before in the same group are suggested.
 - **Parent tasks.** Add child tasks to a card. The parent becomes a chip in its lane band with a progress bar, and moves to done when every child is done.
 - **Relations.** Select a card to draw lines to its parent, children and prerequisites.
 - **Marks.** Your own tags, such as an unplanned-work or blocked mark, with an emoji. They show under the sticky title.
 - **Card details.** Emoji stickers, a due date picker, and a Markdown memo that links to other notes with `[[ ]]`.
+- **Capture.** Save the current board, retro or metrics view as a PNG in your vault and copy it to the clipboard.
 - **Lane archive** for finished projects, 18 sticky colors, and a numbered **priority rule** above to-do.
 
 **Review and metrics**
