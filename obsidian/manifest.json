@@ -1,7 +1,7 @@
 {
   "id": "task-crafting",
   "name": "TaskCrafting",
-  "version": "0.2.19",
+  "version": "0.3.0",
   "minAppVersion": "1.5.0",
   "description": "Sticky-note kanban with WIP limits, time-thief alerts, flow metrics and weekly reviews, stored as files in your vault.",
   "author": "LeeJuHwan",
