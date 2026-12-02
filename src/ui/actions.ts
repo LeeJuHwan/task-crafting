@@ -136,8 +136,15 @@ export function useActions() {
   }
 
   async function hold(id: string) {
-    const e = await store.dispatch({ type: 'interrupted', id })
+    const e = await store.dispatch({ type: 'interrupted', id, timed: true })
     toast(t('홀딩 +1'), { label: t('사유 적기'), run: () => void noteHold(id, e.at) })
+  }
+
+  async function resumeHold(id: string) {
+    const of = store.get().state.cards[id]?.holdSince
+    if (of == null) return
+    await store.dispatch({ type: 'interruptEnded', id, of })
+    await noteHold(id, of)
   }
 
   async function tidy(statusId: string, scope: Scope = ALL) {
@@ -167,5 +174,5 @@ export function useActions() {
     toast(t('한도 넘김 기록을 지웠어요'))
   }
 
-  return { move, create, writeInto, hold, noteHold, removeHold, removeOverride, tidy }
+  return { move, create, writeInto, hold, resumeHold, noteHold, removeHold, removeOverride, tidy }
 }

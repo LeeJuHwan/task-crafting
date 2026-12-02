@@ -8,29 +8,51 @@ export interface Hold {
   at: number
   reason: string
   minutes: number | null
+  end: number | null
 }
 
 export function holdsOf(events: WorkEvent[]): Hold[] {
-  const list: Hold[] = []
-  const byKey = new Map<string, Hold>()
+  const list: (Hold & { noted: boolean })[] = []
+  const byKey = new Map<string, Hold & { noted: boolean }>()
+  const open = new Map<string, Hold & { noted: boolean }>()
+  const status = new Map<string, string>()
+  const stop = (id: string, at: number) => {
+    const h = open.get(id)
+    if (!h) return
+    h.end = at
+    open.delete(id)
+  }
   for (const e of events) {
-    if (e.type === 'interrupted') {
-      const h = { id: e.id, at: e.at, reason: e.reason?.trim() ?? '', minutes: e.minutes ?? null }
+    if (e.type === 'created') status.set(e.id, e.statusId)
+    else if (e.type === 'moved') {
+      if (status.get(e.id) !== e.to) stop(e.id, e.at)
+      status.set(e.id, e.to)
+    } else if (e.type === 'deleted') stop(e.id, e.at)
+    else if (e.type === 'interruptEnded') {
+      if (open.get(e.id)?.at === e.of) stop(e.id, e.at)
+    } else if (e.type === 'interrupted') {
+      stop(e.id, e.at)
+      const h = { id: e.id, at: e.at, reason: e.reason?.trim() ?? '', minutes: e.minutes ?? null, end: null, noted: e.minutes != null }
       list.push(h)
       byKey.set(`${e.id}:${e.at}`, h)
+      if (e.timed) open.set(e.id, h)
     } else if (e.type === 'interruptNoted') {
       const h = byKey.get(`${e.id}:${e.of}`)
       if (!h) continue
       if (e.reason !== undefined) h.reason = e.reason.trim()
-      if (e.minutes !== undefined) h.minutes = e.minutes || null
+      if (e.minutes !== undefined) {
+        h.minutes = e.minutes || null
+        h.noted = true
+      }
     } else if (e.type === 'interruptRemoved') {
       const h = byKey.get(`${e.id}:${e.of}`)
       if (!h) continue
       byKey.delete(`${e.id}:${e.of}`)
+      if (open.get(e.id) === h) open.delete(e.id)
       list.splice(list.indexOf(h), 1)
     }
   }
-  return list
+  return list.map(({ noted, ...h }) => (noted || h.end == null ? h : { ...h, minutes: Math.max(1, Math.round((h.end - h.at) / 60_000)) }))
 }
 
 export function workMs(from: number, to: number, wh: WorkHours): number {
@@ -177,7 +199,4 @@ export function fmtHours(ms: number): string {
   return h % 24 ? `${d}${D} ${h % 24}${H}` : `${d}${D}`
 }
 
-export const fmtMinutes = (m: number) => {
-  const [M, H] = isEn() ? ['m', 'h'] : ['분', '시간']
-  return m < 60 ? `${m}${M}` : `${m % 60 ? (m / 60).toFixed(1) : m / 60}${H}`
-}
+export const fmtMinutes = (m: number) => fmtHours(m * 60_000)

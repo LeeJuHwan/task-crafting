@@ -106,6 +106,7 @@ export interface Card {
   ref: string
   due: string
   interrupts: number
+  holdSince?: number | null
   statusId: string
   waitingOn: string
   blocking: string
@@ -126,9 +127,10 @@ export type WorkEvent =
   | { type: 'edited'; at: number; id: string; patch: EditablePatch }
   | { type: 'deleted'; at: number; id: string; snapshot?: Card; index?: number }
   | { type: 'restored'; at: number; id: string; snapshot: Card; index: number }
-  | { type: 'interrupted'; at: number; id: string; reason?: string; minutes?: number }
+  | { type: 'interrupted'; at: number; id: string; reason?: string; minutes?: number; timed?: boolean }
   | { type: 'interruptNoted'; at: number; id: string; of: number; reason?: string; minutes?: number }
   | { type: 'interruptRemoved'; at: number; id: string; of: number }
+  | { type: 'interruptEnded'; at: number; id: string; of: number }
   | { type: 'overrideRemoved'; at: number; id: string; of: number }
   | { type: 'reflected'; at: number; week: number; text: string }
   | { type: 'reflectionChecked'; at: number; week: number; result: Kept }

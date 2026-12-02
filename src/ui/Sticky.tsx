@@ -1,3 +1,4 @@
+import { HoldClock } from './HoldClock'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { AnimatePresence, motion } from 'motion/react'
@@ -138,6 +139,7 @@ export function StickyView(p: ViewProps) {
             )}
           </span>
         )}
+        {p.card.holdSince != null && <HoldClock since={p.card.holdSince} label={t('홀딩 중')} />}
         {key && <span className={`key ${key.c}`}>{key.t}</span>}
       </div>
       {details && <span className="sr">{details}</span>}

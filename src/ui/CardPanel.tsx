@@ -1,3 +1,4 @@
+import { useElapsed } from './HoldClock'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { Expandable } from '@/components/ui/expandable'
@@ -51,6 +52,8 @@ function describe(e: WorkEvent, config: Config): { text: string; reason?: string
       return { text: t('홀딩 기록 지움') }
     case 'overrideRemoved':
       return { text: t('한도 넘김 기록 지움') }
+    case 'interruptEnded':
+      return { text: t('홀딩 끝, 다시 시작') }
     case 'interruptNoted':
       return { text: t('홀딩 사유: {why}', { why: e.reason || t('없음') }) + (e.minutes ? `, ${fmtMinutes(e.minutes)}` : '') }
     case 'reflected':
@@ -64,7 +67,7 @@ function describe(e: WorkEvent, config: Config): { text: string; reason?: string
 export function CardPanel({ id }: { id: string }) {
   const { store, openCard, toast, host } = useApp()
   const { state, config, events } = useBoard(store)
-  const { move, hold, noteHold, removeHold } = useActions()
+  const { move, hold, resumeHold, noteHold, removeHold } = useActions()
   const c = state.cards[id]
   const [draft, setDraft] = useState({ title: '', waitingOn: '', blocking: '', note: '', ref: '' })
   const [confirmDel, setConfirmDel] = useState(false)
@@ -310,9 +313,13 @@ export function CardPanel({ id }: { id: string }) {
                   ))}
                 </AnimatePresence>
               </span>
-              <button type="button" className="hold-btn" onClick={() => void hold(id)}>
-                {t('홀딩 +1')}
-              </button>
+              {c.holdSince != null ? (
+                <ResumeButton since={c.holdSince} onClick={() => void resumeHold(id)} />
+              ) : (
+                <button type="button" className="hold-btn" onClick={() => void hold(id)}>
+                  {t('홀딩 +1')}
+                </button>
+              )}
             </div>
             {myHolds.length > 0 && (
               <ul className="hold-list">
@@ -509,5 +516,14 @@ export function CardPanel({ id }: { id: string }) {
         </motion.div>
       </AnimatePresence>
     </motion.aside>
+  )
+}
+
+function ResumeButton({ since, onClick }: { since: number; onClick: () => void }) {
+  const elapsed = useElapsed(since)
+  return (
+    <button type="button" className="hold-btn resume" onClick={onClick}>
+      {t('다시 시작')} <span>{elapsed}</span>
+    </button>
   )
 }

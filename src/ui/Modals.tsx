@@ -252,17 +252,24 @@ export function CaptureModal({
   )
 }
 
-const HOLD_MINUTES: [number | null, string][] = [
-  [null, '모름'],
-  [30, '30분'],
-  [60, '1시간'],
-  [120, '2시간'],
-  [240, '4시간'],
-]
-
 export function HoldNoteModal({ suggestions, initial, onDone }: { suggestions: string[]; initial: HoldNote; onDone: (v: HoldNote | null) => void }) {
   const [reason, setReason] = useState(initial.reason)
-  const [minutes, setMinutes] = useState<number | null>(initial.minutes)
+  const [hh, setHh] = useState(initial.minutes ? String(Math.floor(initial.minutes / 60) || '') : '')
+  const [mm, setMm] = useState(initial.minutes ? String(initial.minutes % 60 || '') : '')
+  const num = (v: string) => Math.max(0, Math.floor(Number(v) || 0))
+  const [warn, setWarn] = useState('')
+  const warnTimer = useRef(0)
+  const digits = (v: string, max: number, set: (v: string) => void) => {
+    if (!/^\d*$/.test(v) || Number(v) > max) {
+      setWarn(/^\d*$/.test(v) ? t('{max} 이하로 넣어 주세요', { max }) : t('숫자만 넣어 주세요'))
+      window.clearTimeout(warnTimer.current)
+      warnTimer.current = window.setTimeout(() => setWarn(''), 1800)
+      return
+    }
+    set(v.replace(/^0+(?=\d)/, ''))
+  }
+  const total = num(hh) * 60 + num(mm)
+  const minutes = total > 0 ? total : null
   return (
     <Dialog onClose={() => onDone(null)} labelledBy="hold-t">
       <form
@@ -289,13 +296,23 @@ export function HoldNoteModal({ suggestions, initial, onDone }: { suggestions: s
             ))}
           </div>
         )}
-        <div className="sugg" role="group" aria-label={t('얼마나 걸렸나')}>
+        <div className="hold-time" role="group" aria-label={t('얼마나 걸렸나')}>
           <span className="sugg-k">{t('걸린 시간')}</span>
-          {HOLD_MINUTES.map(([m, label]) => (
-            <button key={label} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)}>
-              {t(label)}
-            </button>
-          ))}
+          <label>
+            <input className="gf-inp" inputMode="numeric" autoComplete="off" value={hh} onChange={(e) => digits(e.target.value, 999, setHh)} aria-label={t('시간')} />
+            {t('시간')}
+          </label>
+          <label>
+            <input className="gf-inp" inputMode="numeric" autoComplete="off" value={mm} onChange={(e) => digits(e.target.value, 59, setMm)} aria-label={t('분')} />
+            {t('분')}
+          </label>
+          <AnimatePresence>
+            {warn && (
+              <motion.span key={warn} className="hold-warn" role="status" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+                {warn}
+              </motion.span>
+            )}
+          </AnimatePresence>
         </div>
         <div className="acts">
           <button className="btn" type="button" onClick={() => onDone(null)}>

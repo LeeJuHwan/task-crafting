@@ -56,6 +56,7 @@ export function apply(state: BoardState, e: WorkEvent): void {
       const c = state.cards[e.id]
       if (!c) break
       remove(col(state, c.statusId), c.id)
+      if (e.to !== c.statusId) c.holdSince = null
       c.statusId = e.to
       c.enteredAt = e.at
       c.doneAt = e.meaning === 'done' ? e.at : null
@@ -88,12 +89,21 @@ export function apply(state: BoardState, e: WorkEvent): void {
     }
     case 'interrupted': {
       const c = state.cards[e.id]
-      if (c) c.interrupts += 1
+      if (c) {
+        c.interrupts += 1
+        c.holdSince = e.timed ? e.at : null
+      }
+      break
+    }
+    case 'interruptEnded': {
+      const c = state.cards[e.id]
+      if (c && c.holdSince === e.of) c.holdSince = null
       break
     }
     case 'interruptRemoved': {
       const c = state.cards[e.id]
       if (c) c.interrupts = Math.max(0, c.interrupts - 1)
+      if (c && c.holdSince === e.of) c.holdSince = null
       break
     }
     case 'deleted': {
