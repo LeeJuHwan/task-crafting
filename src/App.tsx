@@ -1,3 +1,5 @@
+import { IconCamera } from '@tabler/icons-react'
+import { copyImage, snapshotPng } from './ui/snapshot'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { motion } from 'motion/react'
 import { idsByMeaning } from './domain/metrics'
@@ -88,6 +90,38 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
     window.clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setToastMsg(null), action ? 6000 : 2400)
   }, [])
+
+  const snapshot = useCallback(async () => {
+    const el = rootRef.current?.querySelector<HTMLElement>('.shell')
+    if (!el) return
+    try {
+      const blob = await snapshotPng(el, { skipFonts: host.kind === 'obsidian' })
+      if (!blob) throw new Error('empty')
+      const copied = await copyImage(blob)
+      const d = new Date()
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const name = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())} ${t(TABS.find((x) => x.key === view)?.label ?? '내 규칙')}`
+      if (host.saveImage) {
+        const path = await host.saveImage(blob, name)
+        toast(copied ? t('캡처를 저장하고 클립보드에 복사했어요') : t('캡처를 저장했어요'), host.openLink ? { label: t('열기'), run: () => host.openLink?.(path) } : undefined)
+      } else {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(blob)
+        a.download = `${name}.png`
+        a.click()
+        window.setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+        toast(copied ? t('캡처를 내려받고 클립보드에 복사했어요') : t('캡처를 내려받았어요'))
+      }
+    } catch {
+      toast(t('캡처하지 못했어요'))
+    }
+  }, [host, toast, view])
+
+  useEffect(() => {
+    const onSnap = () => void snapshot()
+    host.events.addEventListener('snapshot', onSnap)
+    return () => host.events.removeEventListener('snapshot', onSnap)
+  }, [host, snapshot])
 
   const openCard = useCallback((id: string | null) => {
     setSelected((prev) => {
@@ -253,6 +287,9 @@ function TopBar({ view, onWrite }: { view: View; onWrite: () => void }) {
         {isEn() ? `${FULL_WD_EN[d.getDay()]}, ${monthDay(d)}` : `${monthDay(d)} ${weekday(d.getDay())}요일`}
       </span>
       <span className="sp" />
+      <button type="button" className="snap-btn no-snap" aria-label={t('화면 캡처')} title={t('화면 캡처')} onClick={() => host.events.dispatchEvent(new Event('snapshot'))}>
+        <IconCamera size={17} stroke={1.8} />
+      </button>
       <button type="button" className="write-plain" onClick={onWrite}>
         {t('작성하기')} <kbd>N</kbd>
       </button>

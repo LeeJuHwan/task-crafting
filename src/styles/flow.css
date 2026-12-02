@@ -133,6 +133,8 @@
 .flow .tab-pill { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--f-raise); box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.5); }
 .flow .topbar .date { font-size: var(--fs-s); color: var(--f-ink3); margin-inline-start: var(--sp-2); }
 .flow .topbar .sp { flex: 1; }
+.flow .snap-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--f-ink3); box-shadow: inset 0 0 0 1px var(--f-line); }
+.flow .snap-btn:hover { color: var(--f-ink); box-shadow: inset 0 0 0 1px var(--f-line2); }
 .flow .write-plain { display: inline-flex; align-items: center; gap: var(--sp-2); height: 36px; padding: 0 14px; border-radius: 10px; background: var(--f-ink); color: var(--f-on-ink); font-size: var(--fs-s); font-weight: 800; }
 .flow .write-plain kbd { background: color-mix(in srgb, var(--f-on-ink) 12%, transparent); color: inherit; box-shadow: none; opacity: 0.7; }
 .flow .write-plain:hover { background: color-mix(in srgb, var(--f-ink) 88%, transparent); }

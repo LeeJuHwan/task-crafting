@@ -1,4 +1,11 @@
 const en: Record<string, string> = {
+  '화면 캡처': 'Capture screen',
+  '캡처를 저장하고 클립보드에 복사했어요': 'Capture saved and copied',
+  '캡처를 저장했어요': 'Capture saved',
+  '캡처를 내려받고 클립보드에 복사했어요': 'Capture downloaded and copied',
+  '캡처를 내려받았어요': 'Capture downloaded',
+  '캡처하지 못했어요': "Couldn't capture",
+  '홀딩 중': 'On hold',
   // top bar and menu
   보드: 'Board',
   회고: 'Retro',

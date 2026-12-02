@@ -1,4 +1,5 @@
 const en: Record<string, string> = {
+  '화면 캡처': 'Capture screen',
   '{n}일@short': '{n}d',
   '{n}번@order': '#{n}',
   '일@unit': 'days',

@@ -56,6 +56,15 @@ export default class FlowPlugin extends Plugin {
         set: (key, value) => this.app.saveLocalStorage(key, value),
       },
       openCardNote: (card, store) => openCardNote(this.app, this.settings.folder, card, store),
+      saveImage: async (blob, name) => {
+        const dir = normalizePath(`${this.settings.folder}/captures`)
+        if (!this.app.vault.getAbstractFileByPath(dir)) await this.app.vault.createFolder(dir)
+        const safe = name.replace(/[\\/:*?"<>|#^[\]]/g, ' ').trim()
+        let path = normalizePath(`${dir}/${safe}.png`)
+        for (let n = 2; this.app.vault.getAbstractFileByPath(path); n++) path = normalizePath(`${dir}/${safe} ${n}.png`)
+        await this.app.vault.createBinary(path, await blob.arrayBuffer())
+        return path
+      },
       renderMarkdown: (el, markdown) => {
         const comp = new Component()
         comp.load()
@@ -139,6 +148,14 @@ export default class FlowPlugin extends Plugin {
       callback: async () => {
         await this.openBoard()
         window.setTimeout(() => this.host.events.dispatchEvent(new Event('capture')), 60)
+      },
+    })
+    this.addCommand({
+      id: 'snapshot',
+      name: t('화면 캡처'),
+      callback: async () => {
+        if (!this.app.workspace.getLeavesOfType(VIEW).length) await this.openBoard()
+        window.setTimeout(() => this.host.events.dispatchEvent(new Event('snapshot')), 300)
       },
     })
     this.addCommand({

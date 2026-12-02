@@ -19,6 +19,7 @@
     "@tabler/icons-react": "^3.34.0",
     "@tailwindcss/vite": "^4.1.11",
     "clsx": "^2.1.1",
+    "html-to-image": "^1.11.11",
     "idb": "^8.0.3",
     "motion": "^12.23.0",
     "react": "^19.1.0",

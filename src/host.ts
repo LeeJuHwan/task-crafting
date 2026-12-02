@@ -10,6 +10,7 @@ export interface Host {
   renderMarkdown?: (el: HTMLElement, markdown: string) => () => void
   openLink?: (link: string) => void
   noteNames?: () => string[]
+  saveImage?: (blob: Blob, name: string) => Promise<string>
 }
 
 const browserPrefs: Host['prefs'] = {
