@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { motion } from 'motion/react'
 import { useId, useState, type ReactNode } from 'react'
 
@@ -18,7 +19,7 @@ export function TrendArea({ values, labels, fmt, name }: { values: (number | nul
   const cur = hover ?? values.length - 1
   return (
     <div className="trend" onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${name} 추이: ${values.map((v, i) => `${labels[i]} ${v == null ? '없음' : fmt(v)}`).join(', ')}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('{name} 추이: {list}', { name, list: values.map((v, i) => `${labels[i]} ${v == null ? t('없음') : fmt(v)}`).join(', ') })}>
         <defs>
           <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor="var(--f-series)" stopOpacity="0.32" />
@@ -43,8 +44,8 @@ export function TrendArea({ values, labels, fmt, name }: { values: (number | nul
       </svg>
       {hover != null && (
         <div className="tr-tip" style={{ left: `${(x(hover) / W) * 100}%`, top: `${(((pts[hover]?.[1] ?? H - P.b) - 8) / H) * 100}%` }}>
-          <span>{labels[hover]} 주</span>
-          <b>{values[hover] == null ? '기록 없음' : fmt(values[hover])}</b>
+          <span>{t('{label} 주', { label: labels[hover] })}</span>
+          <b>{values[hover] == null ? t('기록 없음') : fmt(values[hover])}</b>
         </div>
       )}
     </div>

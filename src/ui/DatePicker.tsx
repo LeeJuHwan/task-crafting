@@ -5,8 +5,8 @@ import {
   IconChevronLeft,
   IconChevronRight,
 } from "@tabler/icons-react";
+import { monthDayWd, t, weekday, yearMonth, yearPrefix } from "../i18n";
 
-const WD = "일월화수목금토";
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -21,7 +21,7 @@ export function fmtDue(s: string): string {
   const d = parse(s);
   if (!d) return "";
   const thisYear = d.getFullYear() === new Date().getFullYear();
-  return `${thisYear ? "" : `${d.getFullYear()}년 `}${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})`;
+  return `${thisYear ? "" : yearPrefix(d)}${monthDayWd(d)}`;
 }
 
 export function DatePicker({
@@ -99,10 +99,10 @@ export function DatePicker({
   const rows = cells[35].getMonth() === view.getMonth() ? 6 : 5;
   const toFri = (5 - today.getDay() + 7) % 7;
   const quick: [string, Date][] = [
-    ["오늘", today],
-    ["내일", addDays(today, 1)],
-    ["이번 주 금", addDays(today, toFri)],
-    ["다음 주 월", addDays(today, (8 - today.getDay()) % 7 || 7)],
+    [t("오늘"), today],
+    [t("내일"), addDays(today, 1)],
+    [t("이번 주 금"), addDays(today, toFri)],
+    [t("다음 주 월"), addDays(today, (8 - today.getDay()) % 7 || 7)],
   ];
 
   return (
@@ -116,7 +116,7 @@ export function DatePicker({
         onClick={() => setOpen((o) => !o)}
       >
         <IconCalendar size={15} stroke={1.8} aria-hidden="true" />
-        <span>{value ? fmtDue(value) : "없음"}</span>
+        <span>{value ? fmtDue(value) : t("없음")}</span>
       </button>
       {open &&
         createPortal(
@@ -124,7 +124,7 @@ export function DatePicker({
             ref={pop}
             className="dp-pop"
             role="dialog"
-            aria-label="날짜 고르기"
+            aria-label={t("날짜 고르기")}
             style={
               pos ? { top: pos.top, left: pos.left } : { visibility: "hidden" }
             }
@@ -144,7 +144,7 @@ export function DatePicker({
             <div className="dp-head">
               <button
                 type="button"
-                aria-label="이전 달"
+                aria-label={t("이전 달")}
                 onClick={() =>
                   setView(new Date(view.getFullYear(), view.getMonth() - 1, 1))
                 }
@@ -152,11 +152,11 @@ export function DatePicker({
                 <IconChevronLeft size={16} />
               </button>
               <b>
-                {view.getFullYear()}년 {view.getMonth() + 1}월
+                {yearMonth(view)}
               </b>
               <button
                 type="button"
-                aria-label="다음 달"
+                aria-label={t("다음 달")}
                 onClick={() =>
                   setView(new Date(view.getFullYear(), view.getMonth() + 1, 1))
                 }
@@ -165,7 +165,7 @@ export function DatePicker({
               </button>
             </div>
             <div className="dp-grid" role="grid">
-              {[...WD].map((w, i) => (
+              {[0, 1, 2, 3, 4, 5, 6].map((i) => weekday(i)).map((w, i) => (
                 <span
                   key={w}
                   className={`dp-wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}`}
@@ -196,7 +196,7 @@ export function DatePicker({
                 className="dp-clear"
                 onClick={() => pick("")}
               >
-                지우기
+                {t("지우기@clear")}
               </button>
             )}
           </div>,

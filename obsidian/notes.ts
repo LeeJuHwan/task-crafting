@@ -1,4 +1,5 @@
 import { normalizePath, TFile, type App } from 'obsidian'
+import { t } from '../src/i18n'
 import { replay } from '../src/domain/reduce'
 import { canCount } from '../src/domain/marks'
 import { DAY, weekStart } from '../src/domain/time'
@@ -7,7 +8,7 @@ import { weekReport } from '../src/domain/weekly'
 import { effOf, fmtHours, timeReport } from '../src/domain/tracking'
 import type { BoardStore } from '../src/store/boardStore'
 
-const safe = (s: string) => s.replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || '이름 없음'
+const safe = (s: string) => s.replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || t('이름 없음')
 
 async function ensureFolder(app: App, dir: string) {
   const parts = normalizePath(dir).split('/')
@@ -57,8 +58,8 @@ export function isoWeek(t: number): string {
   return `${y}-W${String(w).padStart(2, '0')}`
 }
 
-const md = (t: number) => {
-  const d = new Date(t)
+const md = (at: number) => {
+  const d = new Date(at)
   return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
@@ -76,25 +77,26 @@ export async function writeRetroNote(app: App, root: string, store: BoardStore, 
   const limit = config.rules.wipLimit
   const hold = timeReport(events, state, config, r.start, r.end, now)
   const lines = [
-    '<!-- flow:start TaskCrafting이 쓰는 부분이에요. 아래쪽에 자유롭게 덧붙이세요 -->',
-    `# ${md(r.start)} – ${md(r.end - 1)} 회고`,
+    t('<!-- flow:start TaskCrafting이 쓰는 부분이에요. 아래쪽에 자유롭게 덧붙이세요 -->'),
+    t('# {from} – {to} 회고', { from: md(r.start), to: md(r.end - 1) }),
     '',
-    prev && prev.type === 'reflected' && prev.text ? `> 지난주에 정한 것: ${prev.text}${kept ? ` (${KEPT_LABEL[kept]})` : ''}\n` : null,
-    '## 숫자',
-    `- 끝낸 일: ${r.done.length}장`,
-    counts ? `- 계획한 업무: ${pct == null ? '–' : pct + '%'} (계획에 없던 업무 ${r.unplanned}장)` : null,
-    `- 작업 중 최대: ${r.maxActive}/${limit}${r.overrides.length ? `, 한도 넘김 ${r.overrides.length}번` : ''}`,
-    `- 업무 효율성: ${effOf(hold) == null ? '–' : effOf(hold) + '%'} (작업 ${fmtHours(hold.active)}, 대기 ${fmtHours(hold.wait)})`,
-    `- 걸린 시간 중앙값: ${r.flowTimeMedian == null ? '–' : r.flowTimeMedian < 1 ? '당일' : r.flowTimeMedian.toFixed(1) + '일'}`,
-    `- 다른 업무로 홀딩: ${hold.holds}번${hold.reasons.some((x) => x.reason) ? ` (${hold.reasons.filter((x) => x.reason).map((x) => `${x.reason} ${x.n}번`).join(', ')})` : ''}`,
+    prev && prev.type === 'reflected' && prev.text ? `> ${t('지난주에 정한 것: {text}', { text: prev.text })}${kept ? ` (${KEPT_LABEL[kept]})` : ''}\n` : null,
+    t('## 숫자'),
+    t('- 끝낸 일: {n}장', { n: r.done.length }),
+    counts ? t('- 계획한 업무: {pct} (계획에 없던 업무 {n}장)', { pct: pct == null ? '–' : pct + '%', n: r.unplanned }) : null,
+    t('- 작업 중 최대: {max}/{limit}', { max: r.maxActive, limit }) + (r.overrides.length ? t(', 한도 넘김 {n}번', { n: r.overrides.length }) : ''),
+    t('- 업무 효율성: {eff} (작업 {active}, 대기 {wait})', { eff: effOf(hold) == null ? '–' : effOf(hold) + '%', active: fmtHours(hold.active), wait: fmtHours(hold.wait) }),
+    t('- 걸린 시간 중앙값: {v}', { v: r.flowTimeMedian == null ? '–' : fmtHours(r.flowTimeMedian * DAY) }),
+    t('- 다른 업무로 홀딩: {n}번', { n: hold.holds }) +
+      (hold.reasons.some((x) => x.reason) ? ` (${hold.reasons.filter((x) => x.reason).map((x) => t('{reason} {n}번', { reason: x.reason, n: x.n })).join(', ')})` : ''),
     '',
-    '## 끝낸 일',
-    ...(r.done.length ? r.done.map((c) => `- ${c.notePath ? `[[${c.notePath.replace(/\.md$/, '')}|${c.title}]]` : c.title}`) : ['- 없음']),
+    t('## 끝낸 일'),
+    ...(r.done.length ? r.done.map((c) => `- ${c.notePath ? `[[${c.notePath.replace(/\.md$/, '')}|${c.title}]]` : c.title}`) : [t('- 없음')]),
     '',
-    r.overrides.length ? '## 한도를 넘긴 이유' : null,
+    r.overrides.length ? t('## 한도를 넘긴 이유') : null,
     ...r.overrides.map((o) => `- ${o.reason} (${state.cards[o.id]?.title ?? ''})`),
     r.overrides.length ? '' : null,
-    '## 다음 주에 바꿀 것',
+    t('## 다음 주에 바꿀 것'),
     adjust && adjust.type === 'reflected' && adjust.text ? adjust.text : '-',
     '<!-- flow:end -->',
   ]

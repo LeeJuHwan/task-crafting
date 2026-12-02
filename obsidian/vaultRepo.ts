@@ -1,5 +1,5 @@
 import { normalizePath, TFile, type App } from 'obsidian'
-import { DEFAULT_CONFIG, type Config, type StoredEvent, type WorkEvent } from '../src/domain/types'
+import { defaultConfig, type Config, type StoredEvent, type WorkEvent } from '../src/domain/types'
 import type { Repo } from '../src/store/repo'
 
 interface FileData {
@@ -39,13 +39,13 @@ export class VaultRepo implements Repo {
       this.lastWritten = raw
       try {
         const d = JSON.parse(raw) as Partial<FileData>
-        this.data = { app: 'flow', version: 1, config: { ...DEFAULT_CONFIG, ...(d.config ?? {}) }, events: Array.isArray(d.events) ? d.events : [] }
+        this.data = { app: 'flow', version: 1, config: { ...defaultConfig(), ...(d.config ?? {}) }, events: Array.isArray(d.events) ? d.events : [] }
       } catch {
         await vault.create(this.path.replace(/\.json$/, `.broken-${Date.now()}.json`), raw)
-        this.data = { app: 'flow', version: 1, config: DEFAULT_CONFIG, events: [] }
+        this.data = { app: 'flow', version: 1, config: defaultConfig(), events: [] }
       }
     } else {
-      this.data = { app: 'flow', version: 1, config: DEFAULT_CONFIG, events: [] }
+      this.data = { app: 'flow', version: 1, config: defaultConfig(), events: [] }
     }
     return this.data
   }

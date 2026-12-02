@@ -2,6 +2,7 @@ import { meaningOf, parentIds } from '../src/domain/metrics'
 import { dayStart, daysSince } from '../src/domain/time'
 import { DEFAULT_WORK_HOURS } from '../src/domain/types'
 import type { BoardStore } from '../src/store/boardStore'
+import { t } from '../src/i18n'
 
 export interface NotifyState {
   stuck: Record<string, number>
@@ -60,11 +61,11 @@ export function checkNotify(store: BoardStore, opts: NotifyOptions, seen: Notify
     fresh.sort((a, b) => b.age - a.age)
     if (fresh.length === 1) {
       const f = fresh[0]
-      send(`${f.age}일째 멈춘 일`, f.why ? `${f.title}\n${f.why}` : f.title, () => open.card(f.id))
+      send(t('{n}일째 멈춘 일', { n: f.age }), f.why ? `${f.title}\n${f.why}` : f.title, () => open.card(f.id))
     } else if (fresh.length > 1) {
-      const lines = fresh.slice(0, 3).map((f) => `${f.title} (${f.age}일)`)
-      if (fresh.length > 3) lines.push(`외 ${fresh.length - 3}장`)
-      send(`멈춘 일 ${fresh.length}장`, lines.join('\n'), open.board)
+      const lines = fresh.slice(0, 3).map((f) => t('{title} ({n}일)', { title: f.title, n: f.age }))
+      if (fresh.length > 3) lines.push(t('외 {n}장', { n: fresh.length - 3 }))
+      send(t('멈춘 일 {n}장', { n: fresh.length }), lines.join('\n'), open.board)
     }
     for (const id of Object.keys(seen.stuck)) {
       if (!state.cards[id] || meaningOf(config, state.cards[id].statusId) !== 'waiting') {
@@ -78,7 +79,7 @@ export function checkNotify(store: BoardStore, opts: NotifyOptions, seen: Notify
     const noted = events.some((e) => e.type === 'dayNoted' && e.day === day && e.text.trim())
     seen.retro = day
     changed = true
-    if (!noted) send('오늘 회고', '오늘 한 일을 돌아보고 내일 먼저 할 것을 남겨요.', open.retro)
+    if (!noted) send(t('오늘 회고'), t('오늘 한 일을 돌아보고 내일 먼저 할 것을 남겨요.'), open.retro)
   }
 
   return changed

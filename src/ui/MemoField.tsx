@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useApp } from './context'
+import { t } from '../i18n'
 
 function plain(text: string, open?: (link: string) => void): ReactNode[] {
   const out: ReactNode[] = []
@@ -82,7 +83,7 @@ export function MemoField({ id, value, onChange, onCommit }: { id: string; value
           }
         }}
       >
-        {value.trim() ? host.renderMarkdown ? <div ref={view} className="memo-md markdown-rendered" /> : <div className="memo-md">{plain(value, host.openLink)}</div> : <span className="memo-ph">메모를 적어요. [[로 노트를 연결해요.</span>}
+        {value.trim() ? host.renderMarkdown ? <div ref={view} className="memo-md markdown-rendered" /> : <div className="memo-md">{plain(value, host.openLink)}</div> : <span className="memo-ph">{t('메모를 적어요. [[로 노트를 연결해요.')}</span>}
       </div>
     )
   }

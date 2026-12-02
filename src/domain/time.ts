@@ -1,5 +1,6 @@
+import { weekday } from '../i18n'
+
 export const DAY = 86_400_000
-const WD = '일월화수목금토'
 
 export function dayStart(t: number): number {
   const d = new Date(t)
@@ -19,7 +20,7 @@ export function daysSince(t: number, now: number): number {
 
 export function fmtDate(t: number): string {
   const d = new Date(t)
-  return `${d.getMonth() + 1}/${d.getDate()} (${WD[d.getDay()]})`
+  return `${d.getMonth() + 1}/${d.getDate()} (${weekday(d.getDay())})`
 }
 
 export function fmtDateTime(t: number): string {

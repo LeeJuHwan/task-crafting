@@ -1,8 +1,9 @@
 import { IconCheck } from '@tabler/icons-react'
+import { t } from '../i18n'
 
-export function DoneCheck({ className = '', label = '완료' }: { className?: string; label?: string }) {
+export function DoneCheck({ className = '', label }: { className?: string; label?: string }) {
   return (
-    <span className={`chk ${className}`} role="img" aria-label={label}>
+    <span className={`chk ${className}`} role="img" aria-label={label ?? t('완료')}>
       <IconCheck size={12} stroke={3.2} />
     </span>
   )

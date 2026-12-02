@@ -7,6 +7,9 @@ import App from './App.tsx'
 import { BoardStore } from './store/boardStore'
 import { createIdbRepo } from './store/idbRepo'
 import { webHost } from './host'
+import { detectLang, setLang } from './i18n'
+
+setLang(detectLang(new URLSearchParams(location.search).get('lang') ?? navigator.language))
 
 const store = new BoardStore(createIdbRepo())
 const host = webHost()

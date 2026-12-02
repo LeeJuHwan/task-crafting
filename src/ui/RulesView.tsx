@@ -12,6 +12,7 @@ import { Dialog } from './Modals'
 import { EmojiPicker } from './EmojiPicker'
 import { ruleSteps } from '../domain/rules'
 import { ro } from '../domain/josa'
+import { t } from '../i18n'
 
 const REQUIRED: Meaning[] = ['queue', 'active', 'done']
 
@@ -63,7 +64,7 @@ export function RulesView() {
     }
     await setArchived(lane.id, true)
     setArchiving(null)
-    toast(`‘${lane.name}’ 레인을 보관했어요`)
+    toast(t('‘{name}’ 레인을 보관했어요', { name: lane.name }))
   }
   const [openColor, setOpenColor] = useState<string | null>(null)
   const updColor = (i: number, p: Partial<StickyColor>) => setDraft({ ...draft, colors: draft.colors.map((c, j) => (j === i ? { ...c, ...p } : c)) })
@@ -84,35 +85,35 @@ export function RulesView() {
   return (
     <>
     <header className="pg-head">
-      <h1>내 규칙</h1>
+      <h1>{t('내 규칙')}</h1>
     </header>
     <div className="page rules">
       <section className="card-sec">
-        <h2>상태</h2>
+        <h2>{t('상태')}</h2>
         <div className="st-rows">
           <div className="st-row st-head" aria-hidden="true">
             <span />
-            <span>이름</span>
-            <span>계산 방식</span>
-            <span className="c">칸 한도</span>
-            <span className="r">카드</span>
+            <span>{t('이름')}</span>
+            <span>{t('계산 방식')}</span>
+            <span className="c">{t('칸 한도')}</span>
+            <span className="r">{t('카드')}</span>
             <span />
           </div>
           {draft.statuses.map((s, i) => (
             <div className="st-row" key={s.id}>
               <div className="ord">
-                <button type="button" onClick={() => swap(i, -1)} aria-label="위로">
+                <button type="button" onClick={() => swap(i, -1)} aria-label={t('위로')}>
                   ↑
                 </button>
-                <button type="button" onClick={() => swap(i, 1)} aria-label="아래로">
+                <button type="button" onClick={() => swap(i, 1)} aria-label={t('아래로')}>
                   ↓
                 </button>
               </div>
-              <input className="inp" value={s.name} onChange={(e) => upd(i, { name: e.target.value })} aria-label="상태 이름" />
-              <select className="inp" value={s.meaning} onChange={(e) => upd(i, { meaning: e.target.value as Meaning })} aria-label="의미">
+              <input className="inp" value={s.name} onChange={(e) => upd(i, { name: e.target.value })} aria-label={t('상태 이름')} />
+              <select className="inp" value={s.meaning} onChange={(e) => upd(i, { meaning: e.target.value as Meaning })} aria-label={t('의미')}>
                 {MEANINGS.map((m) => (
                   <option key={m.key} value={m.key}>
-                    {m.name}
+                    {t(m.name)}
                   </option>
                 ))}
               </select>
@@ -124,36 +125,36 @@ export function RulesView() {
                   const v = e.target.value.replace(/[^0-9]/g, '')
                   upd(i, { limit: v ? Math.max(1, Number(v)) : undefined })
                 }}
-                aria-label={`${s.name} 칸 한도, 비우면 제한 없음`}
-                title="이 칸의 한도. 비우면 제한 없음"
+                aria-label={t('{name} 칸 한도, 비우면 제한 없음', { name: s.name })}
+                title={t('이 칸의 한도. 비우면 제한 없음')}
               />
-              <span className="cnt">{count(s.id)}장</span>
+              <span className="cnt">{t('{n}장', { n: count(s.id) })}</span>
               <button
                 type="button"
                 className="btn sm"
                 disabled={count(s.id) > 0}
-                title={count(s.id) > 0 ? '카드를 다른 상태로 옮긴 뒤 지울 수 있어요' : ''}
+                title={count(s.id) > 0 ? t('카드를 다른 상태로 옮긴 뒤 지울 수 있어요') : ''}
                 onClick={() => setDraft({ ...draft, statuses: draft.statuses.filter((_, j) => j !== i) })}
               >
-                지우기
+                {t('지우기@delete')}
               </button>
             </div>
           ))}
         </div>
-        <button type="button" className="btn" onClick={() => setDraft({ ...draft, statuses: [...draft.statuses, { id: 's-' + uid(), name: '새 상태', meaning: 'waiting' }] })}>
-          + 상태 추가
+        <button type="button" className="btn" onClick={() => setDraft({ ...draft, statuses: [...draft.statuses, { id: 's-' + uid(), name: t('새 상태'), meaning: 'waiting' }] })}>
+          + {t('상태 추가')}
         </button>
       </section>
 
       <section className="card-sec">
-        <h2>레인 그룹</h2>
+        <h2>{t('레인 그룹')}</h2>
         <div className="st-rows">
           {(draft.groups ?? []).map((g, i) => (
             <div className="gr-row" key={g.id}>
-              <input className="inp" value={g.name} onChange={(e) => setDraft({ ...draft, groups: (draft.groups ?? []).map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} aria-label="그룹 이름" />
-              <span className="gr-k">진행 한도</span>
+              <input className="inp" value={g.name} onChange={(e) => setDraft({ ...draft, groups: (draft.groups ?? []).map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} aria-label={t('그룹 이름')} />
+              <span className="gr-k">{t('진행 한도')}</span>
               <Stepper value={g.wipLimit} min={1} max={9} onChange={(v) => setDraft({ ...draft, groups: (draft.groups ?? []).map((x, j) => (j === i ? { ...x, wipLimit: v } : x)) })} />
-              <span className="cnt">레인 {draft.lanes.filter((l) => !l.archived && (l.groupId ?? draft.groups?.[0]?.id) === g.id).length}</span>
+              <span className="cnt">{t('레인 {n}', { n: draft.lanes.filter((l) => !l.archived && (l.groupId ?? draft.groups?.[0]?.id) === g.id).length })}</span>
               <button
                 type="button"
                 className="btn sm"
@@ -162,7 +163,7 @@ export function RulesView() {
                   setDraft({ ...draft, groups, lanes: draft.lanes.map((l) => (l.groupId === g.id ? { ...l, groupId: undefined } : l)) })
                 }}
               >
-                지우기
+                {t('지우기@delete')}
               </button>
             </div>
           ))}
@@ -172,50 +173,50 @@ export function RulesView() {
           className="btn"
           onClick={() => {
             const groups = draft.groups ?? []
-            const next = groups.length ? [...groups, { id: 'g-' + uid(), name: '', wipLimit: 1 }] : [{ id: 'g-' + uid(), name: '업무', wipLimit: draft.rules.wipLimit }, { id: 'g-' + uid(), name: '', wipLimit: 1 }]
+            const next = groups.length ? [...groups, { id: 'g-' + uid(), name: '', wipLimit: 1 }] : [{ id: 'g-' + uid(), name: t('업무'), wipLimit: draft.rules.wipLimit }, { id: 'g-' + uid(), name: '', wipLimit: 1 }]
             setDraft({ ...draft, groups: next })
           }}
         >
-          + 그룹 추가
+          + {t('그룹 추가')}
         </button>
       </section>
 
       <section className="card-sec">
-        <h2>가로 레인</h2>
+        <h2>{t('가로 레인')}</h2>
         <div className="st-rows">
           {draft.lanes.map((l, i) => l.archived ? null : (
             <div className={`ln-row ${(draft.groups ?? []).length ? 'with-group' : ''}`} key={l.id}>
               <div className="ord">
-                <button type="button" onClick={() => swapLane(i, -1)} aria-label="위로">
+                <button type="button" onClick={() => swapLane(i, -1)} aria-label={t('위로')}>
                   ↑
                 </button>
-                <button type="button" onClick={() => swapLane(i, 1)} aria-label="아래로">
+                <button type="button" onClick={() => swapLane(i, 1)} aria-label={t('아래로')}>
                   ↓
                 </button>
               </div>
-              <input className="inp" value={l.name} onChange={(e) => updLane(i, { name: e.target.value })} aria-label="레인 이름" />
+              <input className="inp" value={l.name} onChange={(e) => updLane(i, { name: e.target.value })} aria-label={t('레인 이름')} />
               {(draft.groups ?? []).length > 0 && (
-                <select className="inp" value={l.groupId && draft.groups?.some((g) => g.id === l.groupId) ? l.groupId : (draft.groups?.[0]?.id ?? '')} onChange={(e) => updLane(i, { groupId: e.target.value })} aria-label="그룹">
+                <select className="inp" value={l.groupId && draft.groups?.some((g) => g.id === l.groupId) ? l.groupId : (draft.groups?.[0]?.id ?? '')} onChange={(e) => updLane(i, { groupId: e.target.value })} aria-label={t('그룹')}>
                   {(draft.groups ?? []).map((g) => (
                     <option key={g.id} value={g.id}>
-                      {g.name || '이름 없음'}
+                      {g.name || t('이름 없음')}
                     </option>
                   ))}
                 </select>
               )}
-              <span className="cnt">{laneUse(l.id)}장</span>
+              <span className="cnt">{t('{n}장', { n: laneUse(l.id) })}</span>
               <button type="button" className="btn sm" disabled={!config.lanes.some((x) => x.id === l.id)} onClick={() => (openIn(l.id).length ? setArchiving(l) : void archive(l, '__keep'))}>
-                보관
+                {t('보관')}
               </button>
               <button type="button" className="btn sm" onClick={() => setDraft({ ...draft, lanes: draft.lanes.filter((_, j) => j !== i) })}>
-                지우기
+                {t('지우기@delete')}
               </button>
             </div>
           ))}
         </div>
         {draft.lanes.some((l) => l.archived) && (
           <div className="exp-group ln-box">
-            <Expandable title="보관함" summary={`레인 ${draft.lanes.filter((l) => l.archived).length}개`}>
+            <Expandable title={t('보관함')} summary={t('레인 {n}개', { n: draft.lanes.filter((l) => l.archived).length })}>
               <ArchiveList lanes={draft.lanes.filter((l) => l.archived)} doneOf={(id) => Object.values(state.cards).filter((c) => c.laneId === id && config.statuses.find((x) => x.id === c.statusId)?.meaning === 'done').length} onRestore={(id) => void setArchived(id, false)} />
             </Expandable>
           </div>
@@ -231,12 +232,12 @@ export function RulesView() {
           />
         )}
         <button type="button" className="btn" onClick={() => setDraft({ ...draft, lanes: [...draft.lanes, { id: 'l-' + uid(), name: '' }] })}>
-          + 레인 추가
+          + {t('레인 추가')}
         </button>
       </section>
 
       <section className="card-sec">
-        <h2>스티키 색</h2>
+        <h2>{t('스티키 색')}</h2>
         <div className="st-rows">
           {draft.colors.map((c, i) => (
             <div className="kd-row" key={c.id}>
@@ -245,20 +246,20 @@ export function RulesView() {
                   type="button"
                   className="kd-sw"
                   style={{ background: c.color }}
-                  aria-label={`${c.name || '이 색'}의 색 바꾸기`}
+                  aria-label={t('{name}의 색 바꾸기', { name: c.name || t('이 색') })}
                   aria-expanded={openColor === c.id}
                   onClick={() => setOpenColor((v) => (v === c.id ? null : c.id))}
                 />
                 {openColor === c.id && (
-                  <div className="palette pop" role="radiogroup" aria-label={`${c.name || '이 색'}의 색`}>
+                  <div className="palette pop" role="radiogroup" aria-label={t('{name}의 색', { name: c.name || t('이 색') })}>
                     {PALETTE.map((p) => (
                       <button
                         key={p.color}
                         type="button"
                         role="radio"
                         aria-checked={c.color === p.color}
-                        aria-label={p.name}
-                        title={p.name}
+                        aria-label={t(p.name)}
+                        title={t(p.name)}
                         style={{ background: p.color }}
                         onClick={() => {
                           updColor(i, { color: p.color })
@@ -269,10 +270,10 @@ export function RulesView() {
                   </div>
                 )}
               </div>
-              <input className="inp" value={c.name} onChange={(e) => updColor(i, { name: e.target.value })} aria-label="색 이름" />
-              <span className="cnt">{colorUse(c.id)}장</span>
+              <input className="inp" value={c.name} onChange={(e) => updColor(i, { name: e.target.value })} aria-label={t('색 이름')} />
+              <span className="cnt">{t('{n}장', { n: colorUse(c.id) })}</span>
               <button type="button" className="btn sm" onClick={() => setDraft({ ...draft, colors: draft.colors.filter((_, j) => j !== i) })}>
-                지우기
+                {t('지우기@delete')}
               </button>
             </div>
           ))}
@@ -286,53 +287,53 @@ export function RulesView() {
             setDraft({ ...draft, colors: [...draft.colors, { id: 'k-' + uid(), name: '', color: next.color }] })
           }}
         >
-          + 색 추가
+          + {t('색 추가')}
         </button>
       </section>
 
       <section className="card-sec">
-        <h2>표시</h2>
+        <h2>{t('표시')}</h2>
         <div className="st-rows">
           {draft.marks.map((m, i) => (
             <div className="mk-row" key={m.id}>
-              <EmojiPicker value={m.emoji} label="표시 이모지" onChange={(emoji) => updMark(i, { emoji })} />
-              <input className="inp" value={m.name} onChange={(e) => updMark(i, { name: e.target.value })} aria-label="표시 이름" />
-              <select className="inp" value={m.meaning} onChange={(e) => updMark(i, { meaning: e.target.value as MarkMeaning })} aria-label="계산 방식">
-                <option value="none">계산 안 함 (묶음, 분류용)</option>
-                <option value="unplanned">계획에 없던 업무로 계산</option>
-                <option value="blocked">막힘으로 계산</option>
+              <EmojiPicker value={m.emoji} label={t('표시 이모지')} onChange={(emoji) => updMark(i, { emoji })} />
+              <input className="inp" value={m.name} onChange={(e) => updMark(i, { name: e.target.value })} aria-label={t('표시 이름')} />
+              <select className="inp" value={m.meaning} onChange={(e) => updMark(i, { meaning: e.target.value as MarkMeaning })} aria-label={t('계산 방식')}>
+                <option value="none">{t('계산 안 함 (묶음, 분류용)')}</option>
+                <option value="unplanned">{t('계획에 없던 업무로 계산')}</option>
+                <option value="blocked">{t('막힘으로 계산')}</option>
               </select>
-              <span className="cnt">{markUse(m.id)}장</span>
+              <span className="cnt">{t('{n}장', { n: markUse(m.id) })}</span>
               <button type="button" className="btn sm" onClick={() => setDraft({ ...draft, marks: draft.marks.filter((_, j) => j !== i) })}>
-                지우기
+                {t('지우기@delete')}
               </button>
             </div>
           ))}
         </div>
         <button type="button" className="btn" onClick={() => setDraft({ ...draft, marks: [...draft.marks, { id: 'm-' + uid(), name: '', meaning: 'none' }] })}>
-          + 표시 추가
+          + {t('표시 추가')}
         </button>
       </section>
 
       <section className="card-sec">
-        <h2>우선순위 등급</h2>
+        <h2>{t('우선순위 등급')}</h2>
         {draft.priorities.length > 0 && (
           <div className="st-rows">
             {draft.priorities.map((x, i) => (
               <div className="pr-row" key={x.id}>
                 <div className="ord">
-                  <button type="button" onClick={() => swapPrio(i, -1)} aria-label="위로">
+                  <button type="button" onClick={() => swapPrio(i, -1)} aria-label={t('위로')}>
                     ↑
                   </button>
-                  <button type="button" onClick={() => swapPrio(i, 1)} aria-label="아래로">
+                  <button type="button" onClick={() => swapPrio(i, 1)} aria-label={t('아래로')}>
                     ↓
                   </button>
                 </div>
-                <PrioBadge name={x.name || '이름 없음'} level={i} />
-                <input className="inp" value={x.name} onChange={(e) => updPrio(i, e.target.value)} aria-label="등급 이름" />
-                <span className="cnt">{prioUse(x.id)}장</span>
+                <PrioBadge name={x.name || t('이름 없음')} level={i} />
+                <input className="inp" value={x.name} onChange={(e) => updPrio(i, e.target.value)} aria-label={t('등급 이름')} />
+                <span className="cnt">{t('{n}장', { n: prioUse(x.id) })}</span>
                 <button type="button" className="btn sm" onClick={() => setDraft({ ...draft, priorities: draft.priorities.filter((_, j) => j !== i) })}>
-                  지우기
+                  {t('지우기@delete')}
                 </button>
               </div>
             ))}
@@ -342,97 +343,97 @@ export function RulesView() {
           {draft.priorities.length === 0 && (
             <>
               <button type="button" className="btn" onClick={() => presetPrio(['P1', 'P2', 'P3'])}>
-                P1, P2, P3로 시작
+                {t('P1, P2, P3로 시작')}
               </button>
-              <button type="button" className="btn" onClick={() => presetPrio(['긴급', '높음', '보통'])}>
-                긴급, 높음, 보통으로 시작
+              <button type="button" className="btn" onClick={() => presetPrio([t('긴급'), t('높음'), t('보통')])}>
+                {t('긴급, 높음, 보통으로 시작')}
               </button>
             </>
           )}
           <button type="button" className="btn ghost" onClick={() => setDraft({ ...draft, priorities: [...draft.priorities, { id: 'p-' + uid(), name: '' }] })}>
-            + 등급 추가
+            + {t('등급 추가')}
           </button>
         </div>
       </section>
 
       <section className="card-sec">
-        <h2>우선순위 규칙</h2>
+        <h2>{t('우선순위 규칙')}</h2>
         <ol className="pr-steps">
           {steps.map((x, i) => (
             <li key={i}>
               <span className="pr-n">{i + 1}</span>
-              <input className="inp" value={x} placeholder="예: 남이 나를 기다리는 일" aria-label={`${i + 1}번째 기준`} onChange={(e) => setSteps(steps.map((y, j) => (j === i ? e.target.value : y)))} />
+              <input className="inp" value={x} placeholder={t('예: 남이 나를 기다리는 일')} aria-label={t('{n}번째 기준', { n: i + 1 })} onChange={(e) => setSteps(steps.map((y, j) => (j === i ? e.target.value : y)))} />
               <span className="ord">
-                <button type="button" aria-label="위로" disabled={i === 0} onClick={() => setSteps(steps.map((y, j) => (j === i - 1 ? steps[i] : j === i ? steps[i - 1] : y)))}>
+                <button type="button" aria-label={t('위로')} disabled={i === 0} onClick={() => setSteps(steps.map((y, j) => (j === i - 1 ? steps[i] : j === i ? steps[i - 1] : y)))}>
                   ↑
                 </button>
-                <button type="button" aria-label="아래로" disabled={i === steps.length - 1} onClick={() => setSteps(steps.map((y, j) => (j === i + 1 ? steps[i] : j === i ? steps[i + 1] : y)))}>
+                <button type="button" aria-label={t('아래로')} disabled={i === steps.length - 1} onClick={() => setSteps(steps.map((y, j) => (j === i + 1 ? steps[i] : j === i ? steps[i + 1] : y)))}>
                   ↓
                 </button>
               </span>
               <button type="button" className="btn sm" onClick={() => setSteps(steps.filter((_, j) => j !== i))}>
-                지우기
+                {t('지우기@delete')}
               </button>
             </li>
           ))}
         </ol>
         <button type="button" className="btn" onClick={() => setSteps([...steps, ''])}>
-          + 기준 추가
+          + {t('기준 추가')}
         </button>
       </section>
 
       <section className="card-sec">
-        <h2>한도와 기준</h2>
+        <h2>{t('한도와 기준')}</h2>
         {!(draft.groups ?? []).length && <div className="rule-line">
-          <span>진행 한도</span>
+          <span>{t('진행 한도')}</span>
           <Stepper value={draft.rules.wipLimit} min={1} max={9} onChange={(v) => setDraft({ ...draft, rules: { ...draft.rules, wipLimit: v } })} />
         </div>}
         <div className="rule-line">
-          <span>리마인드 기준</span>
-          <Stepper value={draft.rules.remindAfterDays} min={1} max={30} suffix="일" onChange={(v) => setDraft({ ...draft, rules: { ...draft.rules, remindAfterDays: v } })} />
+          <span>{t('리마인드 기준')}</span>
+          <Stepper value={draft.rules.remindAfterDays} min={1} max={30} suffix={t('일@unit')} onChange={(v) => setDraft({ ...draft, rules: { ...draft.rules, remindAfterDays: v } })} />
         </div>
         {draft.priorities.length > 0 && (
           <div className="rule-line">
-            <span>긴급 한도</span>
+            <span>{t('긴급 한도')}</span>
             <span className="wh">
               <PillSelect
-                label="긴급으로 볼 우선순위"
+                label={t('긴급으로 볼 우선순위')}
                 value={draft.rules.expedite?.priorityId ?? '__off'}
-                options={[{ id: '__off', label: '쓰지 않음' }, ...draft.priorities.map((x, i) => ({ id: x.id, label: <PrioBadge name={x.name} level={i} /> }))]}
+                options={[{ id: '__off', label: t('쓰지 않음') }, ...draft.priorities.map((x, i) => ({ id: x.id, label: <PrioBadge name={x.name} level={i} /> }))]}
                 onChange={(id) => setDraft({ ...draft, rules: { ...draft.rules, expedite: { priorityId: id === '__off' ? null : id, limit: draft.rules.expedite?.limit ?? 1 } } })}
               />
               {draft.rules.expedite?.priorityId && (
-                <Stepper value={draft.rules.expedite.limit} min={1} max={3} suffix="개" onChange={(v) => setDraft({ ...draft, rules: { ...draft.rules, expedite: { priorityId: draft.rules.expedite?.priorityId ?? null, limit: v } } })} />
+                <Stepper value={draft.rules.expedite.limit} min={1} max={3} suffix={t('개')} onChange={(v) => setDraft({ ...draft, rules: { ...draft.rules, expedite: { priorityId: draft.rules.expedite?.priorityId ?? null, limit: v } } })} />
               )}
             </span>
           </div>
         )}
         <div className="rule-line">
-          <span>업무 시간</span>
+          <span>{t('업무 시간')}</span>
           <span className="wh">
-            <Stepper value={wh.start} min={0} max={wh.end - 1} suffix="시" onChange={(v) => setWh({ start: v })} />
+            <Stepper value={wh.start} min={0} max={wh.end - 1} suffix={t('시')} onChange={(v) => setWh({ start: v })} />
             <span className="wh-sep" aria-hidden="true">~</span>
-            <Stepper value={wh.end} min={wh.start + 1} max={24} suffix="시" onChange={(v) => setWh({ end: v })} />
-            <PillSelect multi label="주말" value={wh.weekends ? ['we'] : []} options={[{ id: 'we', label: '주말 포함' }]} onChange={() => setWh({ weekends: !wh.weekends })} />
+            <Stepper value={wh.end} min={wh.start + 1} max={24} suffix={t('시')} onChange={(v) => setWh({ end: v })} />
+            <PillSelect multi label={t('주말')} value={wh.weekends ? ['we'] : []} options={[{ id: 'we', label: t('주말 포함') }]} onChange={() => setWh({ weekends: !wh.weekends })} />
           </span>
         </div>
       </section>
 
       <div className={`save-bar ${dirty ? '' : 'idle'}`}>
-        {missing.length > 0 && <span className="err">의미가 {missing.map((m) => MEANINGS.find((x) => x.key === m)!.name).join(', ')}인 상태가 하나 이상 있어야 해요.</span>}
-        {blank && <span className="err">이름이 빈 상태, 레인, 색, 표시, 우선순위 등급이 있어요.</span>}
+        {missing.length > 0 && <span className="err">{t('의미가 {names}인 상태가 하나 이상 있어야 해요.', { names: missing.map((m) => t(MEANINGS.find((x) => x.key === m)!.name)).join(', ') })}</span>}
+        {blank && <span className="err">{t('이름이 빈 상태, 레인, 색, 표시, 우선순위 등급이 있어요.')}</span>}
         <button className="btn" type="button" disabled={!dirty} onClick={() => setDraft(config)}>
-          되돌리기
+          {t('되돌리기')}
         </button>
         <StatefulButton
           className="btn pri"
           disabled={!dirty || missing.length > 0 || blank}
           onClick={async () => {
             await store.setConfig({ ...draft, statuses: draft.statuses.map((s) => ({ ...s, name: s.name.trim() })), colors: draft.colors.map((c) => ({ ...c, name: c.name.trim() })), marks: draft.marks.map((m) => ({ ...m, name: m.name.trim() })), lanes: draft.lanes.map((l) => ({ ...l, name: l.name.trim() })), priorities: draft.priorities.map((x) => ({ ...x, name: x.name.trim() })) })
-            toast('규칙을 저장했어요')
+            toast(t('규칙을 저장했어요'))
           }}
         >
-          저장
+          {t('저장')}
         </StatefulButton>
       </div>
     </div>
@@ -443,14 +444,14 @@ export function RulesView() {
 function Stepper({ value, min, max, suffix, onChange }: { value: number; min: number; max: number; suffix?: string; onChange: (v: number) => void }) {
   return (
     <span className="stepper">
-      <button type="button" onClick={() => onChange(Math.max(min, value - 1))} aria-label="줄이기">
+      <button type="button" onClick={() => onChange(Math.max(min, value - 1))} aria-label={t('줄이기')}>
         −
       </button>
       <b>
         {value}
         {suffix}
       </b>
-      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} aria-label="늘리기">
+      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} aria-label={t('늘리기')}>
         +
       </button>
     </span>
@@ -458,13 +459,13 @@ function Stepper({ value, min, max, suffix, onChange }: { value: number; min: nu
 }
 
 function ArchiveDialog({ lane, open, lanes, hasBacklog, onCancel, onDone }: { lane: Lane; open: number; lanes: Lane[]; hasBacklog: boolean; onCancel: () => void; onDone: (target: string) => void }) {
-  const opts = [...lanes.map((l) => ({ id: l.id, label: `${ro(l.name)} 옮기기` })), ...(hasBacklog ? [{ id: '__backlog', label: '백로그로 보내기' }] : []), { id: '__none', label: '레인 없음으로' }]
+  const opts = [...lanes.map((l) => ({ id: l.id, label: t('{name} 옮기기', { name: ro(l.name) }) })), ...(hasBacklog ? [{ id: '__backlog', label: t('백로그로 보내기') }] : []), { id: '__none', label: t('레인 없음으로') }]
   const [pick, setPick] = useState(opts[0].id)
   return (
     <Dialog onClose={onCancel} labelledBy="arc-t">
-      <h3 id="arc-t">‘{lane.name}’ 보관</h3>
-      <p>안 끝난 카드 {open}장을 어디로 옮길까요?</p>
-      <div className="sugg" role="radiogroup" aria-label="옮길 곳">
+      <h3 id="arc-t">{t('‘{name}’ 보관', { name: lane.name })}</h3>
+      <p>{t('안 끝난 카드 {n}장을 어디로 옮길까요?', { n: open })}</p>
+      <div className="sugg" role="radiogroup" aria-label={t('옮길 곳')}>
         {opts.map((o) => (
           <button key={o.id} type="button" role="radio" aria-checked={pick === o.id} aria-pressed={pick === o.id} onClick={() => setPick(o.id)}>
             {o.label}
@@ -473,10 +474,10 @@ function ArchiveDialog({ lane, open, lanes, hasBacklog, onCancel, onDone }: { la
       </div>
       <div className="acts">
         <button className="btn" type="button" onClick={onCancel}>
-          취소
+          {t('취소')}
         </button>
         <button className="btn pri" type="button" onClick={() => onDone(pick)}>
-          옮기고 보관
+          {t('옮기고 보관')}
         </button>
       </div>
     </Dialog>
@@ -491,7 +492,7 @@ function ArchiveList({ lanes, doneOf, onRestore }: { lanes: Lane[]; doneOf: (id:
   const shown = all || q.trim() ? hit : hit.slice(0, 5)
   return (
     <>
-      {lanes.length > 5 && <input className="inp arc-q" placeholder="보관한 레인 찾기" value={q} onChange={(e) => setQ(e.target.value)} aria-label="보관한 레인 찾기" />}
+      {lanes.length > 5 && <input className="inp arc-q" placeholder={t('보관한 레인 찾기')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('보관한 레인 찾기')} />}
       <ul className="ln-arc">
         {shown.map((l) => (
           <li key={l.id}>
@@ -501,19 +502,19 @@ function ArchiveList({ lanes, doneOf, onRestore }: { lanes: Lane[]; doneOf: (id:
             <span className="tx">
               <b>{l.name}</b>
               <small>
-                {l.archivedAt ? `${fmtDate(l.archivedAt)} 보관, ` : ''}끝낸 일 {doneOf(l.id)}장
+                {l.archivedAt ? t('{date} 보관, ', { date: fmtDate(l.archivedAt) }) : ''}{t('끝낸 일 {n}장', { n: doneOf(l.id) })}
               </small>
             </span>
             <button type="button" className="btn sm" onClick={() => onRestore(l.id)}>
-              되살리기
+              {t('되살리기')}
             </button>
           </li>
         ))}
-        {!shown.length && <li className="arc-none">찾는 레인이 없어요</li>}
+        {!shown.length && <li className="arc-none">{t('찾는 레인이 없어요')}</li>}
       </ul>
       {!q.trim() && hit.length > 5 && (
         <button type="button" className="link-btn arc-more" onClick={() => setAll((v) => !v)}>
-          {all ? '접기' : `${hit.length - 5}개 더 보기`}
+          {all ? t('접기') : t('{n}개 더 보기', { n: hit.length - 5 })}
         </button>
       )}
     </>

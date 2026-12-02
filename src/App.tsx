@@ -11,6 +11,9 @@ import { AppCtx, useApp, type AppApi, type AskOptions, type HoldNote, type OverC
 import { AskModal, CaptureModal, ConfirmModal, HelpModal, HoldNoteModal, OverModal } from './ui/Modals'
 import { Review } from './ui/Review'
 import { RulesView } from './ui/RulesView'
+import { isEn, monthDay, t, weekday } from './i18n'
+
+const FULL_WD_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 type View = 'board' | 'review' | 'metrics' | 'rules'
 const VIEWS: View[] = ['board', 'review', 'metrics', 'rules']
@@ -227,7 +230,6 @@ const TABS: { key: View; label: string }[] = [
   { key: 'review', label: '회고' },
   { key: 'metrics', label: '지표' },
 ]
-const WD = '일월화수목금토'
 
 function TopBar({ view, onWrite }: { view: View; onWrite: () => void }) {
   const { store, host } = useApp()
@@ -235,24 +237,24 @@ function TopBar({ view, onWrite }: { view: View; onWrite: () => void }) {
   const d = new Date()
   return (
     <header className="topbar">
-      <a className="brand" href="#board" aria-label="TaskCrafting, 보드로 가기">
+      <a className="brand" href="#board" aria-label={t('TaskCrafting, 보드로 가기')}>
         <span className="mark" aria-hidden="true" />
         <span className="brand-t">TaskCrafting</span>
       </a>
-      <nav className="tabs" aria-label="화면">
-        {TABS.map((t) => (
-          <a key={t.key} href={`#${t.key}`} aria-current={view === t.key ? 'page' : undefined}>
-            {view === t.key && <motion.span layoutId="tab-pill" className="tab-pill" transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} />}
-            <span className="tab-t">{t.label}</span>
+      <nav className="tabs" aria-label={t('화면')}>
+        {TABS.map((tab) => (
+          <a key={tab.key} href={`#${tab.key}`} aria-current={view === tab.key ? 'page' : undefined}>
+            {view === tab.key && <motion.span layoutId="tab-pill" className="tab-pill" transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }} />}
+            <span className="tab-t">{t(tab.label)}</span>
           </a>
         ))}
       </nav>
       <span className="date">
-        {d.getMonth() + 1}월 {d.getDate()}일 {WD[d.getDay()]}요일
+        {isEn() ? `${FULL_WD_EN[d.getDay()]}, ${monthDay(d)}` : `${monthDay(d)} ${weekday(d.getDay())}요일`}
       </span>
       <span className="sp" />
       <button type="button" className="write-plain" onClick={onWrite}>
-        작성하기 <kbd>N</kbd>
+        {t('작성하기')} <kbd>N</kbd>
       </button>
       {host.kind === 'web' && <ProfileMenu current={view} limit={config.rules.wipLimit} expanded={false} />}
     </header>
@@ -264,13 +266,13 @@ function ProfileMenu({ current, limit, expanded }: { current: View; limit: numbe
   const fileRef = useRef<HTMLInputElement>(null)
   const dlRef = useRef<HTMLAnchorElement>(null)
   const importFile = async (f: File) => {
-    const ok = await confirm({ title: '백업을 불러올까요?', body: `지금 보드의 기록이 ‘${f.name}’의 내용으로 바뀌어요. 지금 상태가 필요하면 먼저 백업을 내보내세요.`, ok: '불러오기', danger: true })
+    const ok = await confirm({ title: t('백업을 불러올까요?'), body: t('지금 보드의 기록이 ‘{name}’의 내용으로 바뀌어요. 지금 상태가 필요하면 먼저 백업을 내보내세요.', { name: f.name }), ok: t('불러오기'), danger: true })
     if (!ok) return
     try {
       await store.importData(JSON.parse(await f.text()))
-      toast('백업을 불러왔어요')
+      toast(t('백업을 불러왔어요'))
     } catch (err) {
-      toast(err instanceof Error && err.message.includes('백업') ? err.message : '파일을 읽지 못했어요. TaskCrafting에서 내보낸 JSON 파일인지 확인해 주세요')
+      toast(err instanceof Error && err.message.includes('백업') ? err.message : t('파일을 읽지 못했어요. TaskCrafting에서 내보낸 JSON 파일인지 확인해 주세요'))
     }
   }
   const [open, setOpen] = useState(false)
@@ -296,10 +298,10 @@ function ProfileMenu({ current, limit, expanded }: { current: View; limit: numbe
   return (
     <div className="me" ref={wrap}>
       {open && (
-        <div className="menu" role="menu" aria-label="내 설정">
+        <div className="menu" role="menu" aria-label={t('내 설정')}>
           <a role="menuitem" href="#rules" aria-current={current === 'rules' ? 'page' : undefined} onClick={() => setOpen(false)}>
-            내 규칙
-            <small>상태, 레인, 스티키 색, 표시, 한도</small>
+            {t('내 규칙')}
+            <small>{t('상태, 레인, 스티키 색, 표시, 한도')}</small>
           </a>
           <a
             role="menuitem"
@@ -315,11 +317,11 @@ function ProfileMenu({ current, limit, expanded }: { current: View; limit: numbe
               a.download = `flow-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`
               a.click()
               URL.revokeObjectURL(a.href)
-              toast('백업 파일을 내려받았어요')
+              toast(t('백업 파일을 내려받았어요'))
             }}
           >
-            백업 내보내기
-            <small>모든 기록과 규칙을 파일 하나로</small>
+            {t('백업 내보내기')}
+            <small>{t('모든 기록과 규칙을 파일 하나로')}</small>
           </a>
           <a
             role="menuitem"
@@ -329,8 +331,8 @@ function ProfileMenu({ current, limit, expanded }: { current: View; limit: numbe
               fileRef.current?.click()
             }}
           >
-            백업 불러오기
-            <small>지금 보드를 백업 파일로 바꿔요</small>
+            {t('백업 불러오기')}
+            <small>{t('지금 보드를 백업 파일로 바꿔요')}</small>
           </a>
           <a
             role="menuitem"
@@ -341,7 +343,7 @@ function ProfileMenu({ current, limit, expanded }: { current: View; limit: numbe
               window.dispatchEvent(new CustomEvent('flow:help'))
             }}
           >
-            단축키 보기
+            {t('단축키 보기')}
             <small>?</small>
           </a>
           <input
@@ -360,11 +362,11 @@ function ProfileMenu({ current, limit, expanded }: { current: View; limit: numbe
         </div>
       )}
       <button ref={btn} className="me-btn" type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <span className="av" aria-hidden="true">나</span>
+        <span className="av" aria-hidden="true">{t('나')}</span>
         {expanded && (
           <span>
-            <span className="n">내 보드</span>
-            <span className="s">진행 한도 {limit}, 이 브라우저에 저장</span>
+            <span className="n">{t('내 보드')}</span>
+            <span className="s">{t('진행 한도 {n}, 이 브라우저에 저장', { n: limit })}</span>
           </span>
         )}
       </button>

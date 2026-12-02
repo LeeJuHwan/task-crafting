@@ -29,6 +29,7 @@ import { Sticky, StickyView, WritingSticky, type StickyInfo } from './Sticky'
 import { Dialog } from './Modals'
 import { motion } from 'motion/react'
 import { IconAlertTriangle, IconArrowsSort, IconBolt, IconEye, IconEyeOff, IconHourglass, IconLink, IconStack2 } from '@tabler/icons-react'
+import { t } from '../i18n'
 
 interface Draft {
   statusId: string
@@ -145,12 +146,12 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
   const archivedLanes = new Set(config.lanes.filter((l) => l.archived).map((l) => l.id))
   const laneKnown = new Set(lanes.map((l) => l.id))
   const strayIds = Object.values(state.cards).filter((c) => !parents.has(c.id) && (!c.laneId || !laneKnown.has(c.laneId)) && !(meaningOf(config, c.statusId) === 'done' && ((c.doneAt ?? 0) < weekStart(Date.now()) || archivedLanes.has(c.laneId ?? '')))).map((c) => c.id)
-  const rows: { id: string | null; name: string }[] = lanes.length ? [...lanes, ...(strayIds.some((id) => main.some((m) => m.id === state.cards[id].statusId)) ? [{ id: null, name: '레인 없음' }] : [])] : [{ id: null, name: '' }]
+  const rows: { id: string | null; name: string }[] = lanes.length ? [...lanes, ...(strayIds.some((id) => main.some((m) => m.id === state.cards[id].statusId)) ? [{ id: null, name: t('레인 없음') }] : [])] : [{ id: null, name: '' }]
   const inRow = (ids: string[], row: string | null) => (lanes.length ? ids.filter((id) => (row == null ? !laneKnown.has(state.cards[id]?.laneId ?? '') : state.cards[id]?.laneId === row)) : ids)
   const parked = config.statuses.filter((s) => s.meaning === 'parked')
   const parkedIds = parked.flatMap((s) => colIds(s.id))
   const oldestOf = (sid: string) => colIds(sid).reduce((mx, id) => Math.max(mx, daysSince(state.cards[id].enteredAt, now)), 0)
-  const queueName = config.statuses.find((s) => s.meaning === 'queue')?.name ?? '할 일'
+  const queueName = config.statuses.find((s) => s.meaning === 'queue')?.name ?? t('할 일')
   const unplannedMark = config.marks.find((m) => m.meaning === 'unplanned')?.id
   const defaultMarks = activeIds.length && unplannedMark ? [unplannedMark] : []
   const infoOf = (id: string): StickyInfo => {
@@ -286,7 +287,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
   return (
     <>
       <p id="dnd-help" className="sr">
-        스페이스로 집고 화살표로 옮긴 뒤 스페이스로 놓아요. Enter는 상세, F2는 제목 고치기예요.
+        {t('스페이스로 집고 화살표로 옮긴 뒤 스페이스로 놓아요. Enter는 상세, F2는 제목 고치기예요.')}
       </p>
 
       {!lanes.length && openParents.length > 0 && (
@@ -300,37 +301,37 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
 
       <section className="thieves">
         {groups.length > 0 && (
-          <span className="scope-tabs" role="tablist" aria-label="그룹">
-            {[{ id: ALL, name: '전체' }, ...groups].map((g) => (
+          <span className="scope-tabs" role="tablist" aria-label={t('그룹')}>
+            {[{ id: ALL, name: t('전체') }, ...groups].map((g) => (
               <button key={g.id} type="button" role="tab" aria-selected={scope === g.id} onClick={() => pickScope(g.id)}>
                 {g.name}
               </button>
             ))}
           </span>
         )}
-        {list.map((t) => {
-          const Icon = THIEF_ICON[t.key]
+        {list.map((th) => {
+          const Icon = THIEF_ICON[th.key]
           return (
             <button
-              key={t.key}
+              key={th.key}
               type="button"
-              className={`thief ${t.level}`}
-              aria-pressed={focus === t.key}
+              className={`thief ${th.level}`}
+              aria-pressed={focus === th.key}
               onClick={() => {
                 if (selected) openCard(null)
-                setFocus((f) => (f === t.key ? null : t.key))
+                setFocus((f) => (f === th.key ? null : th.key))
               }}
-              title={`${t.note}. 누르면 해당 스티키만 밝게 보여요`}
+              title={t('{note}. 누르면 해당 스티키만 밝게 보여요', { note: th.note })}
             >
               <Icon size={15} stroke={2.2} aria-hidden="true" />
-              {t.name}
-              <b>{t.value}</b>
+              {th.name}
+              <b>{th.value}</b>
             </button>
           )
         })}
         {ruleSteps(config.rules.priorityRule).length > 0 && (
           <span className="prio">
-            <span className="k">우선순위</span>
+            <span className="k">{t('우선순위')}</span>
             <ol>
               {ruleSteps(config.rules.priorityRule).map((x, i) => (
                 <li key={i}>
@@ -344,9 +345,9 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
       </section>
       {!showRelated && focused && (
         <p className="focus-note" role="status">
-          {focused.name} {focused.ids.size}장
+          {focused.name} {t('{n}장', { n: focused.ids.size })}
           <button type="button" onClick={() => setFocus(null)}>
-            모두 보기
+            {t('모두 보기')}
           </button>
         </p>
       )}
@@ -361,10 +362,10 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
         onDragCancel={() => setDragId(null)}
         accessibility={{
           announcements: {
-            onDragStart: () => '스티키를 집었어요.',
-            onDragOver: ({ over }) => (over ? '옮길 자리를 고르는 중이에요.' : '놓을 곳이 없어요.'),
-            onDragEnd: ({ over }) => (over ? '스티키를 놓았어요.' : '제자리로 돌아갔어요.'),
-            onDragCancel: () => '옮기기를 취소했어요.',
+            onDragStart: () => t('스티키를 집었어요.'),
+            onDragOver: ({ over }) => (over ? t('옮길 자리를 고르는 중이에요.') : t('놓을 곳이 없어요.')),
+            onDragEnd: ({ over }) => (over ? t('스티키를 놓았어요.') : t('제자리로 돌아갔어요.')),
+            onDragCancel: () => t('옮기기를 취소했어요.'),
           },
         }}
       >
@@ -386,11 +387,11 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
                 <div key={st.id} className="colhead m-parked" style={{ gridColumn: i + 1, gridRow: 1 }}>
                   <div className="row">
                     <span className="name">{st.name}</span>
-                    <button type="button" className="n link" onClick={() => setBacklogList(true)} title={oldestOf(st.id) > 0 ? `전체 보기, 가장 오래된 것 ${oldestOf(st.id)}일` : '전체 보기'}>
-                      {colIds(st.id).length}장
+                    <button type="button" className="n link" onClick={() => setBacklogList(true)} title={oldestOf(st.id) > 0 ? t('전체 보기, 가장 오래된 것 {n}일', { n: oldestOf(st.id) }) : t('전체 보기')}>
+                      {t('{n}장', { n: colIds(st.id).length })}
                     </button>
                     <span className="hint" />
-                    <button type="button" className="fold" onClick={toggleBacklog} aria-label={`${st.name} 접기`} title="접기">
+                    <button type="button" className="fold" onClick={toggleBacklog} aria-label={t('{name} 접기', { name: st.name })} title={t('접기')}>
                       ‹
                     </button>
                   </div>
@@ -413,18 +414,18 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
               <div key={st.id} className={`colhead m-${st.meaning} ${over ? 'over' : full ? 'full' : ''}`} style={{ gridColumn: col, gridRow: 1 }}>
                 <div className="row">
                   <span className="name">{st.name}</span>
-                  <span className="n">{lim != null ? `${count}/${lim}` : st.meaning === 'done' ? `이번 주 ${n}` : n}</span>
+                  <span className="n">{lim != null ? `${count}/${lim}` : st.meaning === 'done' ? t('이번 주 {n}', { n }) : n}</span>
 
                   {over && lim != null ? (
-                    <button type="button" className={`load-risk lv-${loadLevel(count, lim)}`} onClick={() => void tidy(st.id, scope)} title="할 일로 돌릴 일 고르기">
+                    <button type="button" className={`load-risk lv-${loadLevel(count, lim)}`} onClick={() => void tidy(st.id, scope)} title={t('할 일로 돌릴 일 고르기')}>
                       <IconAlertTriangle size={13} stroke={2.4} aria-hidden="true" />
-                      {LOAD_LABEL[loadLevel(count, lim)]} +{count - lim}
+                      {t(LOAD_LABEL[loadLevel(count, lim)])} +{count - lim}
                     </button>
                   ) : (
                     <span className="hint" />
                   )}
                   {st.meaning === 'done' && (
-                    <button type="button" className="fold" onClick={() => toggleDone(st.id)} aria-label={`${st.name} 접기`}>
+                    <button type="button" className="fold" onClick={() => toggleDone(st.id)} aria-label={t('{name} 접기', { name: st.name })}>
                       ›
                     </button>
                   )}
@@ -437,7 +438,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
                     ))}
                   </span>
                   {st.meaning === 'active' && urgentLimit > 0 && (
-                    <span className={`meter urgent ${urgentIds.length > urgentLimit ? 'over' : ''}`} role="img" aria-label={`긴급 ${urgentIds.length}/${urgentLimit}`} title={`긴급 ${urgentIds.length}/${urgentLimit}`}>
+                    <span className={`meter urgent ${urgentIds.length > urgentLimit ? 'over' : ''}`} role="img" aria-label={t('긴급 {n}/{max}', { n: urgentIds.length, max: urgentLimit })} title={t('긴급 {n}/{max}', { n: urgentIds.length, max: urgentLimit })}>
                       {Array.from({ length: Math.max(urgentLimit, urgentIds.length) }).map((_, i) => (
                         <i key={i} className={i < urgentIds.length ? (i >= urgentLimit ? 'x' : 'on') : ''} />
                       ))}
@@ -463,7 +464,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
                       <span className="lane-name">{row.name}</span>
                       <small className="lane-n">{laneTotal}</small>
                       {row.id != null && (
-                        <button type="button" className="lane-eye" onClick={() => toggleLane(row.id as string)} aria-label={hidden ? `${row.name} 보이기` : `${row.name} 숨기기`} title={hidden ? '보이기' : '숨기기'}>
+                        <button type="button" className="lane-eye" onClick={() => toggleLane(row.id as string)} aria-label={hidden ? t('{name} 보이기', { name: row.name }) : t('{name} 숨기기', { name: row.name })} title={hidden ? t('보이기') : t('숨기기')}>
                           {hidden ? <IconEyeOff size={14} stroke={2} /> : <IconEye size={14} stroke={2} />}
                         </button>
                       )}
@@ -516,7 +517,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
         {backlogList && (
           <Dialog onClose={() => setBacklogList(false)} labelledBy="bl-t" className="wide">
             <h3 id="bl-t">
-              {parked.map((st) => st.name).join(', ')} {parkedIds.length}장
+              {parked.map((st) => st.name).join(', ')} {t('{n}장', { n: parkedIds.length })}
             </h3>
             <ul className="bl-list">
               {[...parkedIds]
@@ -529,11 +530,11 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
                       <span className="sw" style={{ background: colorOf(c, config) }} aria-hidden="true" />
                       <span className="t">{c.title}</span>
                       <span className="m">
-                        {fmtDate(c.enteredAt)}부터, {daysSince(c.enteredAt, now)}일
+                        {t('{date}부터, {n}일', { date: fmtDate(c.enteredAt), n: daysSince(c.enteredAt, now) })}
                       </span>
                       {queue && (
                         <button type="button" className="btn sm" onClick={() => void move(id, queue.id)}>
-                          {queueName}로
+                          {t('{name}로', { name: queueName })}
                         </button>
                       )}
                       <button
@@ -544,7 +545,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
                           openCard(id)
                         }}
                       >
-                        열기
+                        {t('열기')}
                       </button>
                     </li>
                   )
@@ -552,7 +553,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
             </ul>
             <div className="acts">
               <button className="btn pri" type="button" onClick={() => setBacklogList(false)}>
-                닫기
+                {t('닫기')}
               </button>
             </div>
           </Dialog>
@@ -648,13 +649,13 @@ function Cell(props: {
                 onInterrupt={() => props.onInterrupt(id)}
                 editing={props.editing === id}
                 onEdit={() => props.onEdit(id)}
-                onEditDone={(t) => props.onEditDone(id, t)}
+                onEditDone={(v) => props.onEditDone(id, v)}
               />
             )
           })}
           {s.meaning === 'parked' && ids.length > BACKLOG_SHOWN && (
             <button type="button" className="more" onClick={props.onShowBacklog}>
-              +{ids.length - BACKLOG_SHOWN}장 더 보기
+              {t('+{n}장 더 보기', { n: ids.length - BACKLOG_SHOWN })}
             </button>
           )}
           {writingHere && props.draft && (
@@ -663,8 +664,8 @@ function Cell(props: {
               bg={props.colors.find((c) => c.id === props.draft!.colorId)?.color ?? PAPER}
               colorName={props.colors.find((c) => c.id === props.draft!.colorId)?.name}
               onCycle={props.colors.length ? props.onDraftCycle : undefined}
-              label={`${s.name}에 붙일 스티키`}
-              onSubmit={(t) => props.onDraftDone(t)}
+              label={t('{name}에 붙일 스티키', { name: s.name })}
+              onSubmit={(v) => props.onDraftDone(v)}
               onCancel={() => props.onDraftDone(null)}
             />
           )}
@@ -676,7 +677,7 @@ function Cell(props: {
       </SortableContext>
       {canWrite && !writingHere && (
         <button type="button" className="add" onClick={() => props.onStartDraft(s.id, props.laneId)}>
-          + 붙이기
+          {t('+ 붙이기')}
         </button>
       )}
     </section>
@@ -686,7 +687,7 @@ function Cell(props: {
 function Rail({ statusId, name, count, onOpen, style }: { statusId: string; name: string; count: number; onOpen: () => void; style?: CSSProperties }) {
   const { setNodeRef, isOver } = useDroppable({ id: `cell:${statusId}:*` })
   return (
-    <button ref={setNodeRef} type="button" style={style} className={`rail ${isOver ? 'over' : ''}`} onClick={onOpen} aria-label={`${name} ${count}장, 펼치기`} title={`${name} 펼치기`}>
+    <button ref={setNodeRef} type="button" style={style} className={`rail ${isOver ? 'over' : ''}`} onClick={onOpen} aria-label={t('{name} {n}장, 펼치기', { name, n: count })} title={t('{name} 펼치기', { name })}>
       <span className="chev" aria-hidden="true">›</span>
       <span className="v">{name}</span>
       <span className="n">{count}</span>
@@ -697,7 +698,7 @@ function Rail({ statusId, name, count, onOpen, style }: { statusId: string; name
 function DoneRail({ statusId, name, ids, colorOf, onOpen, style }: { statusId: string; name: string; ids: string[]; colorOf: (id: string) => string; onOpen: () => void; style?: CSSProperties }) {
   const { setNodeRef, isOver } = useDroppable({ id: `cell:${statusId}:*` })
   return (
-    <button ref={setNodeRef} type="button" style={style} className={`rail done ${isOver ? 'over' : ''}`} onClick={onOpen} aria-label={`${name} 이번 주 ${ids.length}장, 펼치기`} title={`${name} 펼치기`}>
+    <button ref={setNodeRef} type="button" style={style} className={`rail done ${isOver ? 'over' : ''}`} onClick={onOpen} aria-label={t('{name} 이번 주 {n}장, 펼치기', { name, n: ids.length })} title={t('{name} 펼치기', { name })}>
       <span className="chev" aria-hidden="true">‹</span>
       <span className="v">{name}</span>
       <span className="n">{ids.length}</span>
@@ -726,7 +727,7 @@ function EpicChips({ parents, selected, onOpen }: { parents: Card[]; selected: s
         return (
           <span key={p.id} className={`epic ${selected === p.id ? 'is-sel' : ''} ${all ? 'is-all' : ''}`}>
             <span className="epic-main" data-epic={p.id}>
-              <button type="button" className="epic-sel" onClick={() => onOpen(p.id)} aria-label={`${p.title} 하위 업무 보기`}>
+              <button type="button" className="epic-sel" onClick={() => onOpen(p.id)} aria-label={t('{name} 하위 업무 보기', { name: p.title })}>
                 <i className="epic-sw" style={{ background: colorOf(p, config) }} aria-hidden="true" />
               </button>
               <button type="button" className="epic-t" onClick={() => onOpen(p.id)}>
@@ -744,8 +745,8 @@ function EpicChips({ parents, selected, onOpen }: { parents: Card[]; selected: s
               </button>
             </span>
             {all && done && (
-              <button type="button" className="epic-done" onClick={() => void move(p.id, done.id)} aria-label={`${p.title} 완료로 옮기기`}>
-                <DoneCheck /> 완료
+              <button type="button" className="epic-done" onClick={() => void move(p.id, done.id)} aria-label={t('{name} 완료로 옮기기', { name: p.title })}>
+                <DoneCheck /> {t('완료')}
               </button>
             )}
           </span>

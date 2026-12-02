@@ -1,6 +1,7 @@
 import type { BoardState } from './reduce'
 import { DAY, dayStart } from './time'
 import { DEFAULT_WORK_HOURS, type Config, type Meaning, type WorkEvent, type WorkHours } from './types'
+import { isEn } from '../i18n'
 
 export interface Hold {
   id: string
@@ -164,12 +165,19 @@ export const effOf = (r: TimeReport) => (r.active + r.wait > 0 ? Math.round((r.a
 
 export function fmtHours(ms: number): string {
   const min = Math.round(ms / 60_000)
-  if (min <= 0) return '0분'
-  if (min < 60) return `${min}분`
+  const en = isEn()
+  const M = en ? 'm' : '분'
+  const H = en ? 'h' : '시간'
+  const D = en ? 'd' : '일'
+  if (min <= 0) return `0${M}`
+  if (min < 60) return `${min}${M}`
   const h = Math.floor(min / 60)
-  if (h < 24) return min % 60 && h < 10 ? `${h}시간 ${min % 60}분` : `${h}시간`
+  if (h < 24) return min % 60 && h < 10 ? `${h}${H} ${min % 60}${M}` : `${h}${H}`
   const d = Math.floor(h / 24)
-  return h % 24 ? `${d}일 ${h % 24}시간` : `${d}일`
+  return h % 24 ? `${d}${D} ${h % 24}${H}` : `${d}${D}`
 }
 
-export const fmtMinutes = (m: number) => (m < 60 ? `${m}분` : `${m % 60 ? (m / 60).toFixed(1) : m / 60}시간`)
+export const fmtMinutes = (m: number) => {
+  const [M, H] = isEn() ? ['m', 'h'] : ['분', '시간']
+  return m < 60 ? `${m}${M}` : `${m % 60 ? (m / 60).toFixed(1) : m / 60}${H}`
+}

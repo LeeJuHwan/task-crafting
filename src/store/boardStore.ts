@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { apply, replay, type BoardState } from '../domain/reduce'
-import { DEFAULT_CONFIG, LEGACY_UNPLANNED, type Config, type StoredEvent, type WorkEvent } from '../domain/types'
+import { defaultConfig, LEGACY_UNPLANNED, type Config, type StoredEvent, type WorkEvent } from '../domain/types'
 import type { Repo } from './repo'
+import { t } from '../i18n'
 
 export interface Snapshot {
   ready: boolean
@@ -20,14 +21,15 @@ export class BoardStore {
 
   constructor(repo: Repo) {
     this.repo = repo
-    this.snap = { ready: false, config: DEFAULT_CONFIG, events: [], state: replay([], DEFAULT_CONFIG) }
+    const empty = defaultConfig()
+    this.snap = { ready: false, config: empty, events: [], state: replay([], empty) }
   }
 
   async init() {
     const [config, events] = await Promise.all([this.repo.loadConfig(), this.repo.loadEvents()])
-    let cfg: Config = { ...DEFAULT_CONFIG, ...(config ?? {}) }
+    let cfg: Config = { ...defaultConfig(), ...(config ?? {}) }
     const legacy = events.some((e) => (e.type === 'created' && e.kind === 'unplanned') || (e.type === 'edited' && e.patch.kind === 'unplanned'))
-    if (legacy && !cfg.marks.some((m) => m.id === LEGACY_UNPLANNED)) cfg = { ...cfg, marks: [...cfg.marks, { id: LEGACY_UNPLANNED, name: '계획에 없던 업무', meaning: 'unplanned' }] }
+    if (legacy && !cfg.marks.some((m) => m.id === LEGACY_UNPLANNED)) cfg = { ...cfg, marks: [...cfg.marks, { id: LEGACY_UNPLANNED, name: t('계획에 없던 업무'), meaning: 'unplanned' }] }
     cfg = { ...cfg, statuses: cfg.statuses.map((s) => (s.id === 's-park' && (s.name === '보관' || s.name === '옵션') ? { ...s, name: '백로그' } : s)) }
     if (JSON.stringify(cfg) !== JSON.stringify(config)) await this.repo.saveConfig(cfg)
     events.sort((a, b) => a.seq - b.seq)
@@ -61,9 +63,9 @@ export class BoardStore {
 
   async importData(raw: unknown) {
     const d = raw as { app?: string; config?: Config; events?: WorkEvent[] }
-    if (!d || d.app !== 'flow' || !Array.isArray(d.events) || !d.config || !Array.isArray(d.config.statuses)) throw new Error('TaskCrafting 백업 파일이 아니에요')
+    if (!d || d.app !== 'flow' || !Array.isArray(d.events) || !d.config || !Array.isArray(d.config.statuses)) throw new Error(t('TaskCrafting 백업 파일이 아니에요'))
     const events = [...d.events].sort((a, b) => a.at - b.at)
-    await this.repo.replaceAll(events, { ...DEFAULT_CONFIG, ...d.config })
+    await this.repo.replaceAll(events, { ...defaultConfig(), ...d.config })
     await this.init()
   }
 

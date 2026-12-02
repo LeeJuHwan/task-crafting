@@ -7,6 +7,7 @@ import { PrioBadge } from './Priority'
 import { DoneCheck, MarkTags } from './Badges'
 import type { Card, Mark, Meaning, Status, StickyColor } from '../domain/types'
 import { daysSince, fmtDate } from '../domain/time'
+import { t } from '../i18n'
 
 export interface StickyInfo {
   bg: string
@@ -39,7 +40,7 @@ export function StickyView(p: ViewProps) {
     return (
       <div className={`sticky mini ${p.selected ? 'is-sel' : ''} ${p.dim ? 'dim' : ''} ${p.overlay ? 'is-overlay' : ''}`} style={{ background: p.info.bg, ['--tilt' as string]: `${tiltOf(p.card.id) * 2}deg` }} title={p.card.title}>
         {p.card.emoji && (
-          <span className="emo-sticker" aria-label={`이모지 ${p.card.emoji}`}>
+          <span className="emo-sticker" aria-label={t('이모지 {emoji}', { emoji: p.card.emoji ?? '' })}>
             {p.card.emoji}
           </span>
         )}
@@ -56,7 +57,7 @@ export function StickyView(p: ViewProps) {
         {p.meaning === 'waiting' ? (
           <span className="mini-wait">
             <span className="mw-on">{p.card.waitingOn}</span>
-            <span className="mw-age">{daysSince(p.card.enteredAt, p.now) === 0 ? '오늘' : `${daysSince(p.card.enteredAt, p.now)}일`}</span>
+            <span className="mw-age">{daysSince(p.card.enteredAt, p.now) === 0 ? t('오늘') : t('{n}일@short', { n: daysSince(p.card.enteredAt, p.now) })}</span>
           </span>
         ) : (
           <DoneCheck className="mini-chk" />
@@ -70,7 +71,7 @@ export function StickyView(p: ViewProps) {
       <div className={`sticky compact ${p.selected ? 'is-sel' : ''} ${p.dim ? 'dim' : ''} ${p.overlay ? 'is-overlay' : ''}`} style={{ background: p.info.bg }}>
         {p.info.priority && <PrioBadge name={p.info.priority.name} level={p.info.priority.level} />}
         <span className="st-title">{p.card.title}</span>
-        <span className="age">{age === 0 ? '오늘' : `${age}일`}</span>
+        <span className="age">{age === 0 ? t('오늘') : t('{n}일@short', { n: age })}</span>
       </div>
     )
   }
@@ -83,23 +84,23 @@ export function StickyView(p: ViewProps) {
     p.meaning === 'done'
       ? ''
       : p.info.overdue
-        ? { t: `마감 지남 ${due}`, c: 'warn' }
+        ? { t: t('마감 지남 {date}', { date: due }), c: 'warn' }
         : p.meaning === 'waiting' && p.card.waitingOn
           ? { t: p.card.waitingOn, c: '' }
           : p.info.pending.length
-            ? { t: `먼저: ${p.info.pending[0]}${p.info.pending.length > 1 ? ` 외 ${p.info.pending.length - 1}` : ''}`, c: '' }
+            ? { t: p.info.pending.length > 1 ? t('먼저: {name} 외 {n}', { name: p.info.pending[0], n: p.info.pending.length - 1 }) : t('먼저: {name}', { name: p.info.pending[0] }), c: '' }
             : p.card.blocking
-              ? { t: `${p.card.blocking} 대기 중`, c: 'dark' }
+              ? { t: t('{name} 대기 중', { name: p.card.blocking }), c: 'dark' }
               : p.info.progress
-                ? { t: `하위 ${p.info.progress.done}/${p.info.progress.total}`, c: '' }
+                ? { t: t('하위 {n}/{total}', { n: p.info.progress.done, total: p.info.progress.total }), c: '' }
                 : due
-                  ? { t: `마감 ${due}`, c: '' }
+                  ? { t: t('마감 {date}', { date: due }), c: '' }
                   : ''
   const details = stickyDetails(p.card, p.info).join('\n')
   return (
     <div className={cls} style={{ background: p.info.bg, ['--tilt' as string]: `${tiltOf(p.card.id)}deg` }}>
       {p.card.emoji && (
-        <span className="emo-sticker" aria-label={`이모지 ${p.card.emoji}`}>
+        <span className="emo-sticker" aria-label={t('이모지 {emoji}', { emoji: p.card.emoji ?? '' })}>
           {p.card.emoji}
         </span>
       )}
@@ -123,10 +124,10 @@ export function StickyView(p: ViewProps) {
             <DoneCheck /> {fmtDate(p.card.doneAt)}
           </span>
         ) : (
-          <span className={neglected ? 'old' : ''}>{age === 0 ? '오늘' : neglected ? `${age}일째` : `${age}일`}</span>
+          <span className={neglected ? 'old' : ''}>{age === 0 ? t('오늘') : neglected ? t('{n}일째', { n: age }) : t('{n}일@short', { n: age })}</span>
         )}
         {p.card.interrupts > 0 && (
-          <span className="st-dots" aria-label={`다른 업무로 홀딩된 횟수 ${p.card.interrupts}`}>
+          <span className="st-dots" aria-label={t('다른 업무로 홀딩된 횟수 {n}', { n: p.card.interrupts })}>
             {p.card.interrupts > 3 ? (
               <>
                 <i />
@@ -146,15 +147,15 @@ export function StickyView(p: ViewProps) {
 
 function stickyDetails(card: Card, info: StickyInfo): string[] {
   return [
-    info.priority && `우선순위: ${info.priority.name}`,
-    info.parentTitle && `상위 업무: ${info.parentTitle}`,
-    card.ref && `카드 ID: ${card.ref}`,
-    info.marks.length > 0 && `표시: ${info.marks.map((m) => m.name).join(', ')}`,
-    info.pending.length > 0 && `먼저 끝나야 하는 일: ${info.pending.join(', ')}`,
-    info.dependents > 0 && `이 일을 기다리는 일 ${info.dependents}`,
-    card.waitingOn && `기다리는 것: ${card.waitingOn}`,
-    card.blocking && `나를 기다리는 사람: ${card.blocking}`,
-    card.interrupts > 0 && `다른 업무로 홀딩된 횟수 ${card.interrupts}`,
+    info.priority && t('우선순위: {name}', { name: info.priority.name }),
+    info.parentTitle && t('상위 업무: {name}', { name: info.parentTitle }),
+    card.ref && t('카드 ID: {ref}', { ref: card.ref }),
+    info.marks.length > 0 && t('표시: {names}', { names: info.marks.map((m) => m.name).join(', ') }),
+    info.pending.length > 0 && t('먼저 끝나야 하는 일: {names}', { names: info.pending.join(', ') }),
+    info.dependents > 0 && t('이 일을 기다리는 일 {n}', { n: info.dependents }),
+    card.waitingOn && t('기다리는 것: {reason}', { reason: card.waitingOn }),
+    card.blocking && t('나를 기다리는 사람: {name}', { name: card.blocking }),
+    card.interrupts > 0 && t('다른 업무로 홀딩된 횟수 {n}', { n: card.interrupts }),
   ].filter((x): x is string => !!x)
 }
 
@@ -249,7 +250,7 @@ export function Sticky(props: StickyProps) {
   if (props.editing) {
     return (
       <div ref={setNodeRef}>
-        <WritingSticky initial={props.card.title} bg={props.info.bg} label="스티키 고치기" onSubmit={(t) => props.onEditDone(t)} onCancel={() => props.onEditDone(null)} />
+        <WritingSticky initial={props.card.title} bg={props.info.bg} label={t('스티키 고치기')} onSubmit={(v) => props.onEditDone(v)} onCancel={() => props.onEditDone(null)} />
       </div>
     )
   }
@@ -281,7 +282,7 @@ export function Sticky(props: StickyProps) {
         style={{ transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.3 : undefined }}
         {...attributes}
         {...listeners}
-        aria-roledescription="스티키"
+        aria-roledescription={t('스티키')}
         aria-describedby="dnd-help"
         onMouseEnter={(e) => {
           setBelow(e.currentTarget.getBoundingClientRect().top < 170 + lines.length * 22)

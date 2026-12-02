@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { colorOf } from '../domain/marks'
 import type { Card, Config } from '../domain/types'
+import { t } from '../i18n'
 
 export function CardPicker({ cards, config, label, onPick, onCreate }: { cards: Card[]; config: Config; label: string; onPick: (id: string) => void; onCreate?: (title: string) => void }) {
   const [open, setOpen] = useState(false)
@@ -38,7 +39,7 @@ export function CardPicker({ cards, config, label, onPick, onCreate }: { cards: 
           <input
             autoFocus
             className="picker-in"
-            placeholder="제목이나 카드 ID로 찾기"
+            placeholder={t('제목이나 카드 ID로 찾기')}
             value={q}
             onChange={(e) => {
               setQ(e.target.value)
@@ -74,11 +75,11 @@ export function CardPicker({ cards, config, label, onPick, onCreate }: { cards: 
             {canCreate && (
               <li role="option" aria-selected={hi === list.length}>
                 <button type="button" className="new" onMouseEnter={() => setHi(list.length)} onClick={() => choose(list.length)}>
-                  + 새로 만들기 ‘{q.trim()}’
+                  {t('+ 새로 만들기 ‘{q}’', { q: q.trim() })}
                 </button>
               </li>
             )}
-            {!total && <li className="empty">고를 스티키가 없어요</li>}
+            {!total && <li className="empty">{t('고를 스티키가 없어요')}</li>}
           </ul>
         </div>
       )}

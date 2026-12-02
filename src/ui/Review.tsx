@@ -14,24 +14,25 @@ import { IconCheck, IconTriangle, IconX } from '@tabler/icons-react'
 import { Donut, TrendArea } from '@/components/ui/charts'
 import { CountUp } from '@/components/ui/count-up'
 import { TextGenerate } from '@/components/ui/text-generate'
+import { isEn, t, weekday } from '@/i18n'
 
-const days = (n: number) => (n < 1 ? '하루 안' : `${Math.floor(n)}일`)
+const days = (n: number) => (n < 1 ? t('하루 안') : t('{n}일', { n: Math.floor(n) }))
 const pctOf = (r: WeekReport) => (r.done.length ? Math.round((r.planned / r.done.length) * 100) : null)
 const short = (t: number) => {
   const d = new Date(t)
   return `${d.getMonth() + 1}/${d.getDate()}`
 }
 
-function Delta({ now, prev, better, unit = '', than = '지난주', fmt }: { now: number | null; prev: number | null; better: 'up' | 'down'; unit?: string; than?: string; fmt?: (v: number) => string }) {
-  if (now == null || prev == null) return <span className="dtag">{than} 기록 없음</span>
+function Delta({ now, prev, better, unit = '', than = t('지난주'), fmt }: { now: number | null; prev: number | null; better: 'up' | 'down'; unit?: string; than?: string; fmt?: (v: number) => string }) {
+  if (now == null || prev == null) return <span className="dtag">{t('{than} 기록 없음', { than: isEn() ? than.toLowerCase() : than })}</span>
   const d = Math.round((now - prev) * 10) / 10
-  if (d === 0) return <span className="dtag">{than}와 같음</span>
+  if (d === 0) return <span className="dtag">{t('{than}와 같음', { than: isEn() ? than.toLowerCase() : than })}</span>
   const good = d > 0 === (better === 'up')
   return (
-    <span className={`dtag ${good ? 'good' : 'bad'}`} title={`${than} ${fmt ? fmt(prev) : prev + unit}`}>
+    <span className={`dtag ${good ? 'good' : 'bad'}`} title={`${than} ${fmt ? fmt(prev) : prev + (isEn() && unit !== '%' ? ' ' : '') + unit}`}>
       <span aria-hidden="true">{d > 0 ? '▲' : '▼'}</span> {fmt ? fmt(Math.abs(d)) : Math.abs(d)}
-      {!fmt && unit}
-      <small>{than} 대비</small>
+      {!fmt && (isEn() && unit !== '%' ? ' ' : '') + unit}
+      <small>{t('{than} 대비', { than: isEn() ? than.toLowerCase() : than })}</small>
     </span>
   )
 }
@@ -92,8 +93,8 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
     liveLanes.length > 0 ? (
       <div className="scope-bar">
         {groups.length > 0 && (
-          <span className="scope-tabs" role="tablist" aria-label="그룹">
-            {[{ id: ALL, name: '전체' }, ...groups].map((g) => (
+          <span className="scope-tabs" role="tablist" aria-label={t('그룹')}>
+            {[{ id: ALL, name: t('전체') }, ...groups].map((g) => (
               <button key={g.id} type="button" role="tab" aria-selected={groupId === g.id} onClick={() => pickScope(g.id)}>
                 {g.name}
               </button>
@@ -101,7 +102,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
           </span>
         )}
         {shownLanes.length > 1 && (
-          <span className="scope-lanes" role="group" aria-label="레인">
+          <span className="scope-lanes" role="group" aria-label={t('레인')}>
             {shownLanes.map((l) => (
               <button key={l.id} type="button" aria-pressed={laneId === l.id} onClick={() => pickScope(laneId === l.id ? groupId : 'lane:' + l.id)}>
                 {l.name}
@@ -123,18 +124,17 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
   const piles = [3, 2, 1, 0].map((i) => ({ off: pileEnd + i, report: weekReport(src.events, src.state, src.config, thisWeek - (pileEnd + i) * 7 * DAY, now) }))
   const limit = src.config.rules.wipLimit
   const hasHistory = snap.events.length > 0
-  const title = mode === 'retro' ? '회고' : '지표'
+  const title = mode === 'retro' ? t('회고') : t('지표')
 
   const today = dayStart(now)
   const day = today - dayOff * DAY
-  const dayNames = '일월화수목금토'
   const scaleTabs = (
-    <div className="track-tabs" role="group" aria-label="기간">
+    <div className="track-tabs" role="group" aria-label={t('기간')}>
       <button type="button" aria-pressed={scale === 'day'} onClick={() => setScale('day')}>
-        일간
+        {t('일간')}
       </button>
       <button type="button" aria-pressed={scale === 'week'} onClick={() => setScale('week')}>
-        주간
+        {t('주간')}
       </button>
     </div>
   )
@@ -148,22 +148,22 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
     <header className="pg-head">
       <h1>{title}</h1>
       {tools}
-      <div className="weeknav" role="group" aria-label="날짜 고르기">
-        <button type="button" onClick={() => setDayOff(dayOff + 1)} aria-label="전날">
+      <div className="weeknav" role="group" aria-label={t('날짜 고르기')}>
+        <button type="button" onClick={() => setDayOff(dayOff + 1)} aria-label={t('전날')}>
           ‹
         </button>
         <span className="range">
-          {short(day)} ({dayNames[new Date(day).getDay()]})
-          {dayOff === 0 && <em>오늘</em>}
-          {dayOff === 1 && <em>어제</em>}
+          {short(day)} ({weekday(new Date(day).getDay())})
+          {dayOff === 0 && <em>{t('오늘')}</em>}
+          {dayOff === 1 && <em>{t('어제')}</em>}
         </span>
-        <button type="button" onClick={() => setDayOff(Math.max(0, dayOff - 1))} disabled={dayOff === 0} aria-label="다음 날">
+        <button type="button" onClick={() => setDayOff(Math.max(0, dayOff - 1))} disabled={dayOff === 0} aria-label={t('다음 날')}>
           ›
         </button>
       </div>
       {dayOff > 1 && (
         <button type="button" className="link-btn" onClick={() => setDayOff(0)}>
-          오늘로
+          {t('오늘로')}
         </button>
       )}
     </header>
@@ -171,22 +171,22 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
     <header className="pg-head">
       <h1>{title}</h1>
       {tools}
-      <div className="weeknav" role="group" aria-label="주 고르기">
-        <button type="button" onClick={() => setOffset(off + 1)} aria-label="지난주">
+      <div className="weeknav" role="group" aria-label={t('주 고르기')}>
+        <button type="button" onClick={() => setOffset(off + 1)} aria-label={t('지난주')}>
           ‹
         </button>
         <span className="range">
           {short(r.start)} – {short(r.end - DAY)}
-          {off === 0 && <em>이번 주</em>}
-          {off === 1 && <em>지난주</em>}
+          {off === 0 && <em>{t('이번 주')}</em>}
+          {off === 1 && <em>{t('지난주')}</em>}
         </span>
-        <button type="button" onClick={() => setOffset(Math.max(0, off - 1))} disabled={off === 0} aria-label="다음 주">
+        <button type="button" onClick={() => setOffset(Math.max(0, off - 1))} disabled={off === 0} aria-label={t('다음 주')}>
           ›
         </button>
       </div>
       {off > 1 && (
         <button type="button" className="link-btn" onClick={() => setOffset(0)}>
-          이번 주로
+          {t('이번 주로')}
         </button>
       )}
     </header>
@@ -197,10 +197,10 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
       <>
         {head}
         <div className="rv-empty2">
-          <h2>아직 돌아볼 기록이 없어요</h2>
+          <h2>{t('아직 돌아볼 기록이 없어요')}</h2>
           <div className="acts">
             <a className="btn pri" href="#board">
-              보드로 가기
+              {t('보드로 가기')}
             </a>
           </div>
         </div>
@@ -239,7 +239,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
       const k = src.config.colors.find((x) => x.id === c.colorId)
       const key = k?.id ?? 'none'
       const g = groups.get(key) ?? {
-        name: k?.name ?? '색 없음',
+        name: k?.name ?? t('색 없음'),
         color: k?.color ?? PAPER,
         n: 0,
       }
@@ -254,7 +254,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
   const waitGroups = [
     ...r.waits
       .reduce((m, w) => {
-        const k = w.who.trim() || '적지 않음'
+        const k = w.who.trim() || t('적지 않음')
         const g = m.get(k) ?? { who: k, n: 0, total: 0, max: 0 }
         g.n++
         g.total += w.days
@@ -268,33 +268,33 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
   const says: { thief: string; text: string; ok?: boolean }[] = []
   if (countsUnplanned && r.unplanned > r.planned && r.unplanned)
     says.push({
-      thief: '계획에 없던 업무',
-      text: `계획에 없던 업무가 계획한 업무보다 많았어요(${r.unplanned}장 대 ${r.planned}장). ${prev.unplanned > prev.planned ? '2주 연속이에요. 팀과 우선순위를 다시 맞춰 보세요.' : '다음 주에도 그러면 팀과 공유하세요.'}`,
+      thief: t('계획에 없던 업무'),
+      text: `${t('계획에 없던 업무가 계획한 업무보다 많았어요({u}장 대 {p}장).', { u: r.unplanned, p: r.planned })} ${prev.unplanned > prev.planned ? t('2주 연속이에요. 팀과 우선순위를 다시 맞춰 보세요.') : t('다음 주에도 그러면 팀과 공유하세요.')}`,
     })
   if (r.maxActive > limit)
     says.push({
-      thief: '너무 많은 진행 중 업무',
-      text: `작업 중인 일이 한때 ${r.maxActive}개까지 열렸어요. 한도는 ${limit}개예요.`,
+      thief: t('너무 많은 진행 중 업무'),
+      text: t('작업 중인 일이 한때 {max}개까지 열렸어요. 한도는 {limit}개예요.', { max: r.maxActive, limit }),
     })
   if (r.overrides.length)
     says.push({
-      thief: '너무 많은 진행 중 업무',
-      text: `한도를 ${r.overrides.length}번 넘겼어요. 같은 이유가 반복되면 한도나 일하는 방식을 바꿀 때예요.`,
+      thief: t('너무 많은 진행 중 업무'),
+      text: t('한도를 {n}번 넘겼어요. 같은 이유가 반복되면 한도나 일하는 방식을 바꿀 때예요.', { n: r.overrides.length }),
     })
   if (waitGroups[0] && waitGroups[0].max >= src.config.rules.remindAfterDays)
     says.push({
-      thief: '의존성',
-      text: `‘${waitGroups[0].who}’를 기다리는 데 가장 오래 걸렸어요(${waitGroups[0].n}장, 최장 ${days(waitGroups[0].max)}).`,
+      thief: t('의존성'),
+      text: t('‘{who}’를 기다리는 데 가장 오래 걸렸어요({n}장, 최장 {max}).', { who: waitGroups[0].who, n: waitGroups[0].n, max: days(waitGroups[0].max) }),
     })
   if (neglected.length)
     says.push({
-      thief: '방치된 업무',
-      text: `7일 넘게 같은 칸에 있는 일이 ${neglected.length}장이에요. 끝내거나 버릴 때예요.`,
+      thief: t('방치된 업무'),
+      text: t('7일 넘게 같은 칸에 있는 일이 {n}장이에요. 끝내거나 버릴 때예요.', { n: neglected.length }),
     })
   if (!says.length)
     says.push({
       thief: '',
-      text: r.done.length ? '이번 주는 무난했어요. 다음 주 할 일 순서만 확인하세요.' : '이 주에 끝낸 일이 아직 없어요. 진행 중인 일부터 끝내 보세요.',
+      text: r.done.length ? t('이번 주는 무난했어요. 다음 주 할 일 순서만 확인하세요.') : t('이 주에 끝낸 일이 아직 없어요. 진행 중인 일부터 끝내 보세요.'),
       ok: true,
     })
 
@@ -310,25 +310,25 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                   <b>
                     <CountUp value={r.done.length} />
                   </b>
-                  <span>끝낸 일</span>
+                  <span>{t('끝낸 일')}</span>
                 </div>
                 {countsUnplanned && (
                   <div>
                     <b>{pct == null ? '–' : <CountUp value={pct} suffix="%" />}</b>
-                    <span>계획한 업무</span>
+                    <span>{t('계획한 업무')}</span>
                   </div>
                 )}
                 <div>
                   <b>
                     <CountUp value={r.interruptions.length} />
                   </b>
-                  <span>계획에 없던 업무</span>
+                  <span>{t('계획에 없던 업무')}</span>
                 </div>
                 <div>
                   <b className={r.overrides.length ? 'bad' : ''}>
                     <CountUp value={r.overrides.length} />
                   </b>
-                  <span>한도 넘김</span>
+                  <span>{t('한도 넘김')}</span>
                 </div>
               </div>
               <ul className="says2">
@@ -343,15 +343,15 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
 
             <div className="retro-grid">
               <div className="rg-main">
-                <TimeSection report={weekTime} config={src.config} state={src.state} title="카드별 시간" />
+                <TimeSection report={weekTime} config={src.config} state={src.state} title={t('카드별 시간')} />
               </div>
               <aside className="rg-side">
                 {prevNote && (
-                  <section className="pinned" aria-label="지난주에 정한 것">
+                  <section className="pinned" aria-label={t('지난주에 정한 것')}>
                     <div className={`pin-note ${prevKept ? `kept-${prevKept}` : ''}`}>
-                      <span className="k">지난주에 정한 것</span>
+                      <span className="k">{t('지난주에 정한 것')}</span>
                       <p>{prevNote}</p>
-                      <div className="kept" role="group" aria-label="지켰나요">
+                      <div className="kept" role="group" aria-label={t('지켰나요')}>
                         {(['kept', 'partly', 'missed'] as const).map((k) => (
                           <button key={k} type="button" className={`kept-${k}`} aria-pressed={prevKept === k} aria-label={KEPT_LABEL[k]} title={KEPT_LABEL[k]} onClick={() => void store.dispatch({ type: 'reflectionChecked', week: r.start - 7 * DAY, result: k })}>
                             {k === 'kept' ? <IconCheck size={16} stroke={3} /> : k === 'partly' ? <IconTriangle size={14} stroke={2.6} /> : <IconX size={16} stroke={3} />}
@@ -367,7 +367,7 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
 
                 <section className="block">
                   <header className="block-h">
-                    <h2>방치된 업무 {neglected.length}</h2>
+                    <h2>{t('방치된 업무')} {neglected.length}</h2>
                   </header>
                   {neglected.length ? (
                     <div className="mini-stickies">
@@ -375,13 +375,13 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                         <div key={c.id} className="ms" style={{ background: colorOf(c, src.config) }}>
                           <span className="t">{c.title}</span>
                           <span className="d">
-                            {src.config.statuses.find((x) => x.id === c.statusId)?.name}에 <b>{daysSince(c.enteredAt, now)}일</b>
+                            {t('{status}에', { status: src.config.statuses.find((x) => x.id === c.statusId)?.name ?? '' })} <b>{t('{n}일', { n: daysSince(c.enteredAt, now) })}</b>
                           </span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="none">오래 묵은 일이 없어요.</p>
+                    <p className="none">{t('오래 묵은 일이 없어요.')}</p>
                   )}
                 </section>
 
@@ -395,42 +395,42 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
               <article className="hcard">
                 <header>
                   <div>
-                    <h2>업무 효율성</h2>
+                    <h2>{t('업무 효율성')}</h2>
                   </div>
                   <Delta now={eff} prev={effOf(prevTime)} better="up" unit="%p" />
                 </header>
                 <div className="hbody">
                   <Donut
-                    label="업무 효율성"
+                    label={t('업무 효율성')}
                     center={eff == null ? '–' : <CountUp value={eff} suffix="%" />}
-                    sub="효율성"
+                    sub={t('효율성')}
                     parts={[
                       {
-                        name: '작업',
+                        name: t('작업'),
                         value: weekTime.active,
                         color: 'var(--f-series)',
                       },
                       {
-                        name: '대기',
+                        name: t('대기'),
                         value: weekTime.wait,
                         color: 'var(--f-bad)',
                       },
                     ]}
                   />
                   <div className="kvs">
-                    <KV k="작업한 시간" v={fmtHours(weekTime.active)} />
-                    <KV k="기다린 시간" v={fmtHours(weekTime.wait)} tone={weekTime.wait > weekTime.active ? 'bad' : ''} />
+                    <KV k={t('작업한 시간')} v={fmtHours(weekTime.active)} />
+                    <KV k={t('기다린 시간')} v={fmtHours(weekTime.wait)} tone={weekTime.wait > weekTime.active ? 'bad' : ''} />
                     <KV
-                      k="가장 오래 기다린 것"
-                      v={waitGroups[0] ? `${waitGroups[0].who} ${days(waitGroups[0].max)}` : '없음'}
+                      k={t('가장 오래 기다린 것')}
+                      v={waitGroups[0] ? `${waitGroups[0].who} ${days(waitGroups[0].max)}` : t('없음')}
                       tone={waitGroups[0] && waitGroups[0].max >= src.config.rules.remindAfterDays ? 'warn' : ''}
                     />
                     <p className="hnote">
                       {eff == null
-                        ? '작업이나 대기한 시간이 생기면 계산돼요.'
+                        ? t('작업이나 대기한 시간이 생기면 계산돼요.')
                         : eff < 40
-                          ? '일한 시간보다 기다린 시간이 길어요. 아래 의존성과 대기 표에서 무엇을 기다렸는지 보세요.'
-                          : '기다림보다 일한 시간이 길었어요.'}
+                          ? t('일한 시간보다 기다린 시간이 길어요. 아래 의존성과 대기 표에서 무엇을 기다렸는지 보세요.')
+                          : t('기다림보다 일한 시간이 길었어요.')}
                     </p>
                   </div>
                 </div>
@@ -438,15 +438,15 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
               <article className="hcard">
                 <header>
                   <div>
-                    <h2>일 종류</h2>
+                    <h2>{t('일 종류')}</h2>
                   </div>
                 </header>
                 {r.done.length ? (
                   <div className="hbody">
                     <Donut
-                      label="일 종류"
-                      center={<CountUp value={r.done.length} suffix="장" />}
-                      sub="끝낸 일"
+                      label={t('일 종류')}
+                      center={<CountUp value={r.done.length} suffix={t('장')} />}
+                      sub={t('끝낸 일')}
                       parts={distribution(r.done).map((g) => ({
                         name: g.name,
                         value: g.n,
@@ -460,78 +460,78 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                             <i style={{ background: g.color }} />
                             <span>{g.name}</span>
                             <b>{Math.round((g.n / r.done.length) * 100)}%</b>
-                            <em>{g.n}장</em>
+                            <em>{t('{n}장', { n: g.n })}</em>
                           </li>
                         ))}
                       </ul>
                       {countsUnplanned && (
                         <>
-                          <KV k="계획한 업무" v={pct == null ? '–' : `${pct}%`} />
-                          <KV k="계획에 없던 업무" v={`${r.unplanned}장`} tone={r.unplanned > r.planned ? 'bad' : ''} />
+                          <KV k={t('계획한 업무')} v={pct == null ? '–' : `${pct}%`} />
+                          <KV k={t('계획에 없던 업무')} v={t('{n}장', { n: r.unplanned })} tone={r.unplanned > r.planned ? 'bad' : ''} />
                         </>
                       )}
                     </div>
                   </div>
                 ) : (
-                  <p className="none">이 주에 끝낸 일이 없어요.</p>
+                  <p className="none">{t('이 주에 끝낸 일이 없어요.')}</p>
                 )}
               </article>
             </section>
 
             <section className="block">
               <header className="block-h">
-                <h2>주간 지표</h2>
+                <h2>{t('주간 지표')}</h2>
               </header>
               <div className="metrics2">
-                <Metric name="끝낸 일" ask="얼마나 끝냈나" value={<CountUp value={r.done.length} />} unit="장" delta={<Delta now={r.done.length} prev={prev.done.length} better="up" unit="장" />}>
-                  <TrendArea name="끝낸 일" labels={wl} values={weeks.map((w) => w.done.length)} fmt={(v) => `${v}장`} />
+                <Metric name={t('끝낸 일')} ask={t('얼마나 끝냈나')} value={<CountUp value={r.done.length} />} unit={t('장')} delta={<Delta now={r.done.length} prev={prev.done.length} better="up" unit={t('장')} />}>
+                  <TrendArea name={t('끝낸 일')} labels={wl} values={weeks.map((w) => w.done.length)} fmt={(v) => t('{n}장', { n: v })} />
                 </Metric>
                 <Metric
-                  name="걸린 시간"
-                  ask="시작부터 끝까지 며칠 걸렸나"
+                  name={t('걸린 시간')}
+                  ask={t('시작부터 끝까지 며칠 걸렸나')}
                   value={r.flowTimeMedian == null ? '–' : fmtHours(r.flowTimeMedian * DAY)}
                   delta={
                     <Delta now={r.flowTimeMedian == null ? null : Math.round(r.flowTimeMedian * 10) / 10} prev={prev.flowTimeMedian == null ? null : Math.round(prev.flowTimeMedian * 10) / 10} better="down" fmt={(v) => fmtHours(v * DAY)} />
                   }
                 >
-                  <TrendArea name="걸린 시간" labels={wl} values={weeks.map((w) => (w.flowTimeMedian == null ? null : Math.round(w.flowTimeMedian * 10) / 10))} fmt={(v) => fmtHours(v * DAY)} />
+                  <TrendArea name={t('걸린 시간')} labels={wl} values={weeks.map((w) => (w.flowTimeMedian == null ? null : Math.round(w.flowTimeMedian * 10) / 10))} fmt={(v) => fmtHours(v * DAY)} />
                 </Metric>
                 <Metric
-                  name="홀딩"
-                  ask="다른 업무로 끊긴 횟수"
+                  name={t('홀딩')}
+                  ask={t('다른 업무로 끊긴 횟수')}
                   value={<CountUp value={weekTime.holds} />}
-                  unit="번"
-                  delta={<Delta now={weekTime.holds} prev={prevTime.holds} better="down" unit="번" />}
+                  unit={t('번')}
+                  delta={<Delta now={weekTime.holds} prev={prevTime.holds} better="down" unit={t('번')} />}
                 >
-                  <TrendArea name="홀딩" labels={wl} values={times.map((t) => t.holds)} fmt={(v) => `${v}번`} />
+                  <TrendArea name={t('홀딩')} labels={wl} values={times.map((x) => x.holds)} fmt={(v) => t('{n}번', { n: v })} />
                 </Metric>
                 <Metric
-                  name="동시 진행"
-                  ask="시작하고 안 끝난 일이 가장 많을 때"
+                  name={t('동시 진행')}
+                  ask={t('시작하고 안 끝난 일이 가장 많을 때')}
                   value={<CountUp value={r.maxLoad} />}
-                  unit="장"
+                  unit={t('장')}
                   tone={r.maxActive > limit ? 'bad' : ''}
-                  delta={<Delta now={r.maxLoad} prev={prev.maxLoad} better="down" unit="장" />}
+                  delta={<Delta now={r.maxLoad} prev={prev.maxLoad} better="down" unit={t('장')} />}
                 >
-                  <TrendArea name="동시 진행" labels={wl} values={weeks.map((w) => w.maxLoad)} fmt={(v) => `${v}장`} />
+                  <TrendArea name={t('동시 진행')} labels={wl} values={weeks.map((w) => w.maxLoad)} fmt={(v) => t('{n}장', { n: v })} />
                 </Metric>
               </div>
             </section>
 
             <section className="block">
               <header className="block-h">
-                <h2>4주 동안 끝낸 스티키</h2>
+                <h2>{t('4주 동안 끝낸 스티키')}</h2>
               </header>
               <div className="piles2">
                 {piles.map(({ off: o, report: w }) => (
-                  <button key={w.start} type="button" className="pile2" aria-pressed={o === off} onClick={() => setOffset(o)} aria-label={`${short(w.start)} 주, 끝낸 일 ${w.done.length}장`}>
+                  <button key={w.start} type="button" className="pile2" aria-pressed={o === off} onClick={() => setOffset(o)} aria-label={t('{week} 주, 끝낸 일 {n}장', { week: short(w.start), n: w.done.length })}>
                     <div className="stack" aria-hidden="true">
                       {w.done.map((c) => (
                         <span key={c.id} style={{ background: colorOf(c, src.config) }} title={c.title} />
                       ))}
                     </div>
                     <span className="lbl">
-                      {short(w.start)} 주 <b>{w.done.length}</b>
+                      {t('{label} 주', { label: short(w.start) })} <b>{w.done.length}</b>
                     </span>
                   </button>
                 ))}
@@ -540,14 +540,14 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
 
             <section className="block">
               <header className="block-h">
-                <h2>시간 도둑</h2>
+                <h2>{t('시간 도둑')}</h2>
               </header>
               <div className="thief-grid">
                 <article className="tcard">
-                  <h3>너무 많은 진행 중 업무</h3>
+                  <h3>{t('너무 많은 진행 중 업무')}</h3>
                   <div className="wip-vis">
                     <div className="wip-box">
-                      <span className="lim">한도 {limit}</span>
+                      <span className="lim">{t('한도 {n}', { n: limit })}</span>
                       {Array.from({ length: limit }).map((_, i) => (
                         <span key={i} className={`wip-sq ${i < Math.min(r.maxActive, limit) ? '' : 'empty'}`} />
                       ))}
@@ -563,15 +563,15 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                   <OverrideList items={r.overrides} state={src.state} withDate />
                 </article>
                 <article className="tcard">
-                  <h3>의존성과 대기</h3>
+                  <h3>{t('의존성과 대기')}</h3>
                   {waitGroups.length ? (
                     <table className="wtable">
                       <thead>
                         <tr>
-                          <th>기다린 것</th>
-                          <th>장</th>
-                          <th>평균</th>
-                          <th>최장</th>
+                          <th>{t('기다린 것')}</th>
+                          <th>{t('장')}</th>
+                          <th>{t('평균')}</th>
+                          <th>{t('최장')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -586,26 +586,26 @@ export function Review({ mode }: { mode: 'retro' | 'metrics' }) {
                       </tbody>
                     </table>
                   ) : (
-                    <p className="none">기다린 일이 없어요.</p>
+                    <p className="none">{t('기다린 일이 없어요.')}</p>
                   )}
                 </article>
                 <article className="tcard">
-                  <h3>계획에 없던 업무 {countsUnplanned ? r.interruptions.length : ''}</h3>
+                  <h3>{t('계획에 없던 업무')} {countsUnplanned ? r.interruptions.length : ''}</h3>
                   {!countsUnplanned ? (
                     <p className="none">
-                      <a href="#rules">내 규칙</a>에서 계획에 없던 업무로 계산할 표시를 만들면 보여요.
+                      <a href="#rules">{t('내 규칙')}</a>{t('에서 계획에 없던 업무로 계산할 표시를 만들면 보여요.')}
                     </p>
                   ) : r.interruptions.length ? (
                     <ul className="rows">
                       {r.interruptions.map((c) => (
                         <li key={c.id}>
                           <span className="t">{c.title}</span>
-                          <span className="d">{fmtDate(c.createdAt)}에 들어옴</span>
+                          <span className="d">{t('{date}에 들어옴', { date: fmtDate(c.createdAt) })}</span>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="none">계획에 없던 업무가 없었어요.</p>
+                    <p className="none">{t('계획에 없던 업무가 없었어요.')}</p>
                   )}
                 </article>
                 <HoldCard report={weekTime} />
@@ -630,16 +630,16 @@ function Adjust({ week, initial, disabled, daily = false }: { week: number; init
     if (disabled || !dirty) return
     await store.dispatch(daily ? { type: 'dayNoted', day: week, text: text.trim() } : { type: 'reflected', week, text: text.trim() })
     setSaved(text.trim())
-    toast(daily ? '내일 회고 맨 위에 붙여 둘게요' : '다음 주 회고 맨 위에 붙여 둘게요')
+    toast(daily ? t('내일 회고 맨 위에 붙여 둘게요') : t('다음 주 회고 맨 위에 붙여 둘게요'))
   }
   return (
     <section className="block" aria-labelledby="adj-t">
       <header className="block-h">
-        <h2 id="adj-t">{daily ? '내일 먼저 할 것' : '다음 주에 바꿀 것'}</h2>
+        <h2 id="adj-t">{daily ? t('내일 먼저 할 것') : t('다음 주에 바꿀 것')}</h2>
       </header>
       <div className="adjust-note">
         <label className="k" htmlFor="adj-in">
-          {daily ? '내일 먼저 할 것' : '다음 주에 해 볼 것'}
+          {daily ? t('내일 먼저 할 것') : t('다음 주에 해 볼 것')}
         </label>
         <textarea
           id="adj-in"
@@ -657,18 +657,18 @@ function Adjust({ week, initial, disabled, daily = false }: { week: number; init
         />
         <div className="adj-foot">
           {disabled ? (
-            <span>예시 기록에서는 저장하지 않아요</span>
+            <span>{t('예시 기록에서는 저장하지 않아요')}</span>
           ) : dirty ? (
             <>
               <span>⌘ Enter</span>
               <button type="button" onClick={() => void save()}>
-                붙여 두기
+                {t('붙여 두기')}
               </button>
             </>
           ) : saved ? (
-            <span>붙여 뒀어요</span>
+            <span>{t('붙여 뒀어요')}</span>
           ) : (
-            <span>한 줄이면 충분해요</span>
+            <span>{t('한 줄이면 충분해요')}</span>
           )}
         </div>
       </div>
@@ -689,34 +689,34 @@ function TimeSection({ report, config, state, title, totals = true }: { report: 
       <div className="sum-nums tt-sum">
         <div>
           <b>{fmtHours(report.active)}</b>
-          <span>작업</span>
+          <span>{t('작업')}</span>
         </div>
         <div>
           <b>{fmtHours(report.wait)}</b>
-          <span>대기</span>
+          <span>{t('대기')}</span>
         </div>
         <div>
-          <b className={report.holds ? 'bad' : ''}>{report.holds}번</b>
-          <span>홀딩{report.holdMs > 0 ? ` ${fmtHours(report.holdMs)}` : ''}</span>
+          <b className={report.holds ? 'bad' : ''}>{t('{n}번', { n: report.holds })}</b>
+          <span>{t('홀딩')}{report.holdMs > 0 ? ` ${fmtHours(report.holdMs)}` : ''}</span>
         </div>
         <div>
           <b>{done}</b>
-          <span>끝낸 일</span>
+          <span>{t('끝낸 일')}</span>
         </div>
       </div>
       )}
       {report.cards.length === 0 ? (
-        <p className="none">기록이 없어요.</p>
+        <p className="none">{t('기록이 없어요.')}</p>
       ) : (
         <>
           <div className="tt-legend" aria-hidden="true">
             <span>
               <i className="k-active" />
-              작업
+              {t('작업')}
             </span>
             <span>
               <i className="k-wait" />
-              대기
+              {t('대기')}
             </span>
           </div>
           <div className="tt">
@@ -724,9 +724,9 @@ function TimeSection({ report, config, state, title, totals = true }: { report: 
               const card = state.cards[c.id]
               const status = config.statuses.find((s) => s.id === card.statusId)?.name ?? ''
               const parts = [
-                c.active > 0 && `작업 ${fmtHours(c.active)}`,
-                c.wait > 0 && `대기 ${fmtHours(c.wait)}`,
-                c.holds > 0 && `홀딩 ${c.holds}번`,
+                c.active > 0 && t('작업 {d}', { d: fmtHours(c.active) }),
+                c.wait > 0 && t('대기 {d}', { d: fmtHours(c.wait) }),
+                c.holds > 0 && t('홀딩 {n}번', { n: c.holds }),
               ].filter(Boolean)
               return (
                 <div key={c.id} className={`tt-row ${selected === c.id ? 'is-sel' : ''}`} role="button" tabIndex={0} onClick={() => openCard(selected === c.id ? null : c.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openCard(c.id))}>
@@ -735,7 +735,7 @@ function TimeSection({ report, config, state, title, totals = true }: { report: 
                     {card.title}
                     {c.done ? <DoneCheck className="fin" /> : <small>{status}</small>}
                     {c.holds > 0 && (
-                      <span className="tt-dots" aria-label={`홀딩 ${c.holds}번`}>
+                      <span className="tt-dots" aria-label={t('홀딩 {n}번', { n: c.holds })}>
                         {Array.from({ length: Math.min(c.holds, 6) }).map((_, i) => (
                           <i key={i} />
                         ))}
@@ -781,45 +781,45 @@ function DayRetro({ day, now, src }: { day: number; now: number; src: Src }) {
             <b>
               <CountUp value={done} />
             </b>
-            <span>끝낸 일</span>
+            <span>{t('끝낸 일')}</span>
           </div>
           <div>
             <b className={arrived > done && arrived > 0 ? 'bad' : ''}>
               <CountUp value={arrived} />
             </b>
-            <span>들어온 일</span>
+            <span>{t('들어온 일')}</span>
           </div>
           <div>
             <b className={report.holds ? 'bad' : ''}>
               <CountUp value={report.holds} />
             </b>
-            <span>홀딩</span>
+            <span>{t('홀딩')}</span>
           </div>
           <div>
             <b className={overrides.length ? 'bad' : ''}>
               <CountUp value={overrides.length} />
             </b>
-            <span>한도 넘김</span>
+            <span>{t('한도 넘김')}</span>
           </div>
         </div>
         <ul className="says2">
           <li className={rep.maxActive > src.config.rules.wipLimit ? '' : 'ok'}>
-            {rep.maxActive > src.config.rules.wipLimit ? `진행 중이 한때 ${rep.maxActive}개까지 열렸어요. 한도는 ${src.config.rules.wipLimit}개예요.` : `진행 중은 한도 ${src.config.rules.wipLimit}개 안에서 움직였어요.`}
+            {rep.maxActive > src.config.rules.wipLimit ? t('진행 중이 한때 {max}개까지 열렸어요. 한도는 {limit}개예요.', { max: rep.maxActive, limit: src.config.rules.wipLimit }) : t('진행 중은 한도 {limit}개 안에서 움직였어요.', { limit: src.config.rules.wipLimit })}
           </li>
-          {arrived > done && <li>끝낸 일보다 들어온 일이 많았어요 ({done}장 끝냄, {arrived}장 들어옴).</li>}
+          {arrived > done && <li>{t('끝낸 일보다 들어온 일이 많았어요 ({done}장 끝냄, {arrived}장 들어옴).', { done, arrived })}</li>}
         </ul>
       </section>
       <div className="retro-grid">
         <div className="rg-main">
-          <TimeSection report={report} config={src.config} state={src.state} title="이 날 한 업무" totals={false} />
+          <TimeSection report={report} config={src.config} state={src.state} title={t('이 날 한 업무')} totals={false} />
         </div>
         <aside className="rg-side">
           {prevText && (
-            <section className="pinned" aria-label="어제 정한 것">
+            <section className="pinned" aria-label={t('어제 정한 것')}>
               <div className={`pin-note ${prevKept ? `kept-${prevKept}` : ''}`}>
-                <span className="k">어제 정한 것</span>
+                <span className="k">{t('어제 정한 것')}</span>
                 <p>{prevText}</p>
-                <div className="kept" role="group" aria-label="지켰나요">
+                <div className="kept" role="group" aria-label={t('지켰나요')}>
                   {(['kept', 'partly', 'missed'] as const).map((k) => (
                     <button key={k} type="button" className={`kept-${k}`} aria-pressed={prevKept === k} aria-label={KEPT_LABEL[k]} title={KEPT_LABEL[k]} onClick={() => void store.dispatch({ type: 'dayChecked', day: day - DAY, result: k })}>
                       {k === 'kept' ? <IconCheck size={16} stroke={3} /> : k === 'partly' ? <IconTriangle size={14} stroke={2.6} /> : <IconX size={16} stroke={3} />}
@@ -832,7 +832,7 @@ function DayRetro({ day, now, src }: { day: number; now: number; src: Src }) {
           <HoldCard report={report} />
           <StopCard report={report} />
           <article className="tcard">
-            <h3>한도 넘김 {overrides.length}</h3>
+            <h3>{t('한도 넘김')} {overrides.length}</h3>
             <OverrideList items={overrides} state={src.state} />
           </article>
           <Adjust key={day} week={day} daily initial={todayNote?.type === 'dayNoted' ? todayNote.text : ''} disabled={false} />
@@ -863,7 +863,7 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
   const kinds = new Map<string, { name: string; color: string; n: number }>()
   touched.forEach((c) => {
     const k = src.config.colors.find((x) => x.id === c.colorId)
-    const g = kinds.get(k?.id ?? 'none') ?? { name: k?.name ?? '색 없음', color: k?.color ?? PAPER, n: 0 }
+    const g = kinds.get(k?.id ?? 'none') ?? { name: k?.name ?? t('색 없음'), color: k?.color ?? PAPER, n: 0 }
     g.n++
     kinds.set(k?.id ?? 'none', g)
   })
@@ -874,32 +874,32 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
   return (
     <section className="block">
       <header className="block-h">
-        <h2>일간 지표</h2>
+        <h2>{t('일간 지표')}</h2>
       </header>
       <div className="metrics2">
-        <Metric name="끝낸 일" ask="얼마나 끝냈나" value={<CountUp value={doneOf(r)} />} unit="장" delta={<Delta now={doneOf(r)} prev={doneOf(prev)} better="up" unit="장" than="어제" />}>
-          <TrendArea name="끝낸 일" labels={labels} values={days.map(doneOf)} fmt={(v) => `${v}장`} />
+        <Metric name={t('끝낸 일')} ask={t('얼마나 끝냈나')} value={<CountUp value={doneOf(r)} />} unit={t('장')} delta={<Delta now={doneOf(r)} prev={doneOf(prev)} better="up" unit={t('장')} than={t('어제')} />}>
+          <TrendArea name={t('끝낸 일')} labels={labels} values={days.map(doneOf)} fmt={(v) => t('{n}장', { n: v })} />
         </Metric>
-        <Metric name="들어온 일" ask="새로 붙인 카드" value={<CountUp value={arrived(day)} />} unit="장" tone={arrived(day) > doneOf(r) && arrived(day) > 0 ? 'bad' : ''} delta={<Delta now={arrived(day)} prev={arrived(day - DAY)} better="down" unit="장" than="어제" />}>
-          <TrendArea name="들어온 일" labels={labels} values={offs.map((i) => arrived(day - i * DAY))} fmt={(v) => `${v}장`} />
+        <Metric name={t('들어온 일')} ask={t('새로 붙인 카드')} value={<CountUp value={arrived(day)} />} unit={t('장')} tone={arrived(day) > doneOf(r) && arrived(day) > 0 ? 'bad' : ''} delta={<Delta now={arrived(day)} prev={arrived(day - DAY)} better="down" unit={t('장')} than={t('어제')} />}>
+          <TrendArea name={t('들어온 일')} labels={labels} values={offs.map((i) => arrived(day - i * DAY))} fmt={(v) => t('{n}장', { n: v })} />
         </Metric>
-        <Metric name="작업 시간" ask="실제로 손댄 시간" value={fmtHours(r.active)} delta={<Delta now={hrs(r.active)} prev={hrs(prev.active)} better="up" fmt={fromH} than="어제" />}>
-          <TrendArea name="작업 시간" labels={labels} values={days.map((d) => hrs(d.active))} fmt={fromH} />
+        <Metric name={t('작업 시간')} ask={t('실제로 손댄 시간')} value={fmtHours(r.active)} delta={<Delta now={hrs(r.active)} prev={hrs(prev.active)} better="up" fmt={fromH} than={t('어제')} />}>
+          <TrendArea name={t('작업 시간')} labels={labels} values={days.map((d) => hrs(d.active))} fmt={fromH} />
         </Metric>
-        <Metric name="업무 효율성" ask="작업과 대기 중 작업 비율" value={eff == null ? '–' : eff} unit={eff == null ? undefined : '%'} delta={<Delta now={eff} prev={effOf(prev)} better="up" unit="%" than="어제" />}>
-          <TrendArea name="업무 효율성" labels={labels} values={days.map(effOf)} fmt={(v) => `${v}%`} />
+        <Metric name={t('업무 효율성')} ask={t('작업과 대기 중 작업 비율')} value={eff == null ? '–' : eff} unit={eff == null ? undefined : '%'} delta={<Delta now={eff} prev={effOf(prev)} better="up" unit="%" than={t('어제')} />}>
+          <TrendArea name={t('업무 효율성')} labels={labels} values={days.map(effOf)} fmt={(v) => `${v}%`} />
         </Metric>
-        <Metric name="동시 진행" ask="시작하고 안 끝난 일이 가장 많을 때" value={<CountUp value={w.maxLoad} />} unit="장" tone={w.maxActive > src.config.rules.wipLimit ? 'bad' : ''} delta={<Delta now={w.maxLoad} prev={wPrev.maxLoad} better="down" unit="장" than="어제" />}>
-          <TrendArea name="동시 진행" labels={labels} values={reps.map((x) => x.maxLoad)} fmt={(v) => `${v}장`} />
+        <Metric name={t('동시 진행')} ask={t('시작하고 안 끝난 일이 가장 많을 때')} value={<CountUp value={w.maxLoad} />} unit={t('장')} tone={w.maxActive > src.config.rules.wipLimit ? 'bad' : ''} delta={<Delta now={w.maxLoad} prev={wPrev.maxLoad} better="down" unit={t('장')} than={t('어제')} />}>
+          <TrendArea name={t('동시 진행')} labels={labels} values={reps.map((x) => x.maxLoad)} fmt={(v) => t('{n}장', { n: v })} />
         </Metric>
-        <Metric name="걸린 시간" ask="이날 끝낸 일의 시작부터 끝까지" value={flow(w) == null ? '–' : fromH(flow(w)!)} delta={<Delta now={flow(w)} prev={flow(wPrev)} better="down" fmt={fromH} than="어제" />}>
-          <TrendArea name="걸린 시간" labels={labels} values={reps.map(flow)} fmt={fromH} />
+        <Metric name={t('걸린 시간')} ask={t('이날 끝낸 일의 시작부터 끝까지')} value={flow(w) == null ? '–' : fromH(flow(w)!)} delta={<Delta now={flow(w)} prev={flow(wPrev)} better="down" fmt={fromH} than={t('어제')} />}>
+          <TrendArea name={t('걸린 시간')} labels={labels} values={reps.map(flow)} fmt={fromH} />
         </Metric>
-        <Metric name="홀딩" ask="다른 업무로 끊긴 횟수" value={<CountUp value={r.holds} />} unit="번" delta={<Delta now={r.holds} prev={prev.holds} better="down" unit="번" than="어제" />}>
-          <TrendArea name="홀딩" labels={labels} values={days.map((d) => d.holds)} fmt={(v) => `${v}번`} />
+        <Metric name={t('홀딩')} ask={t('다른 업무로 끊긴 횟수')} value={<CountUp value={r.holds} />} unit={t('번')} delta={<Delta now={r.holds} prev={prev.holds} better="down" unit={t('번')} than={t('어제')} />}>
+          <TrendArea name={t('홀딩')} labels={labels} values={days.map((d) => d.holds)} fmt={(v) => t('{n}번', { n: v })} />
         </Metric>
-        <Metric name="계획에 없던 업무" ask="이날 끼어든 카드" value={<CountUp value={w.interruptions.length} />} unit="장" delta={<Delta now={w.interruptions.length} prev={wPrev.interruptions.length} better="down" unit="장" than="어제" />}>
-          <TrendArea name="계획에 없던 업무" labels={labels} values={reps.map((x) => x.interruptions.length)} fmt={(v) => `${v}장`} />
+        <Metric name={t('계획에 없던 업무')} ask={t('이날 끼어든 카드')} value={<CountUp value={w.interruptions.length} />} unit={t('장')} delta={<Delta now={w.interruptions.length} prev={wPrev.interruptions.length} better="down" unit={t('장')} than={t('어제')} />}>
+          <TrendArea name={t('계획에 없던 업무')} labels={labels} values={reps.map((x) => x.interruptions.length)} fmt={(v) => t('{n}장', { n: v })} />
         </Metric>
       </div>
       <div className="thief-grid">
@@ -907,7 +907,7 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
         <StopCard report={r} />
         <LaneCard report={r} state={src.state} config={src.config} />
         <article className="tcard">
-          <h3>일 종류</h3>
+          <h3>{t('일 종류')}</h3>
           {kinds.size ? (
             <ul className="rows">
               {[...kinds.values()]
@@ -918,28 +918,28 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
                       <i className="kind-sw" style={{ background: g.color }} aria-hidden="true" />
                       {g.name}
                     </span>
-                    <span className="v">{g.n}장</span>
+                    <span className="v">{t('{n}장', { n: g.n })}</span>
                   </li>
                 ))}
             </ul>
           ) : (
-            <p className="none">손댄 카드가 없어요.</p>
+            <p className="none">{t('손댄 카드가 없어요.')}</p>
           )}
         </article>
         <article className="tcard">
-          <h3>오래 진행 중인 일</h3>
+          <h3>{t('오래 진행 중인 일')}</h3>
           {aging.length ? (
             <ul className="rows">
               {aging.map((c) => (
                 <li key={c.id}>
                   <span className="t">{c.title}</span>
                   <span className="d">{src.config.statuses.find((x) => x.id === c.statusId)?.name}</span>
-                  <span className="v">{daysSince(c.enteredAt, now) ? `${daysSince(c.enteredAt, now)}일` : '오늘'}</span>
+                  <span className="v">{daysSince(c.enteredAt, now) ? t('{n}일', { n: daysSince(c.enteredAt, now) }) : t('오늘')}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="none">진행 중인 일이 없어요.</p>
+            <p className="none">{t('진행 중인 일이 없어요.')}</p>
           )}
         </article>
       </div>
@@ -949,7 +949,7 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
 
 function OverrideList({ items, state, withDate = false }: { items: WeekReport['overrides']; state: BoardState; withDate?: boolean }) {
   const { removeOverride } = useActions()
-  if (!items.length) return <p className="none">한도를 지켰어요.</p>
+  if (!items.length) return <p className="none">{t('한도를 지켰어요.')}</p>
   return (
     <ul className="rows ov-rows">
       {items.map((o) => (
@@ -962,7 +962,7 @@ function OverrideList({ items, state, withDate = false }: { items: WeekReport['o
             {state.cards[o.id]?.title ?? ''}
             {withDate && `, ${fmtDate(o.at)}`}
           </span>
-          <button type="button" className="ov-x" aria-label="이 기록 지우기" title="지우기" onClick={() => void removeOverride(o.id, o.at)}>
+          <button type="button" className="ov-x" aria-label={t('이 기록 지우기')} title={t('지우기')} onClick={() => void removeOverride(o.id, o.at)}>
             ×
           </button>
         </li>
@@ -976,20 +976,20 @@ function StopCard({ report }: { report: TimeReport }) {
   return (
     <article className="tcard">
       <h3>
-        멈춘 시간{report.wait > 0 && <small> {fmtHours(report.wait)}</small>}
+        {t('멈춘 시간')}{report.wait > 0 && <small> {fmtHours(report.wait)}</small>}
       </h3>
       {rows.length ? (
         <ul className="rows">
           {rows.map((x) => (
             <li key={x.reason || '__none'}>
-              <span className="t">{x.reason || '이유 없음'}</span>
+              <span className="t">{x.reason || t('이유 없음')}</span>
               <span className="d">{fmtHours(x.ms)}</span>
-              <span className="v">{x.n}장</span>
+              <span className="v">{t('{n}장', { n: x.n })}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="none">멈춘 일이 없어요.</p>
+        <p className="none">{t('멈춘 일이 없어요.')}</p>
       )}
     </article>
   )
@@ -1000,20 +1000,20 @@ function HoldCard({ report }: { report: TimeReport }) {
   return (
     <article className="tcard">
       <h3>
-        홀딩 {report.holds}번{report.holdMs > 0 && <small> {fmtHours(report.holdMs)}</small>}
+        {t('홀딩 {n}번', { n: report.holds })}{report.holdMs > 0 && <small> {fmtHours(report.holdMs)}</small>}
       </h3>
       {rows.length ? (
         <ul className="rows">
           {rows.map((x) => (
             <li key={x.reason || '__none'}>
-              <span className="t">{x.reason || '사유 없음'}</span>
+              <span className="t">{x.reason || t('사유 없음')}</span>
               {x.ms > 0 && <span className="d">{fmtHours(x.ms)}</span>}
-              <span className="v">{x.n}번</span>
+              <span className="v">{t('{n}번', { n: x.n })}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="none">홀딩된 일이 없어요.</p>
+        <p className="none">{t('홀딩된 일이 없어요.')}</p>
       )}
     </article>
   )
@@ -1024,7 +1024,7 @@ function LaneCard({ report, state, config }: { report: TimeReport; state: BoardS
   for (const c of report.cards) {
     const lane = config.lanes.find((l) => l.id === state.cards[c.id]?.laneId)
     const key = lane?.id ?? '__none'
-    const g = groups.get(key) ?? { name: lane?.name ?? '레인 없음', active: 0, wait: 0, holds: 0, done: 0 }
+    const g = groups.get(key) ?? { name: lane?.name ?? t('레인 없음'), active: 0, wait: 0, holds: 0, done: 0 }
     g.active += c.active
     g.wait += c.wait
     g.holds += c.holds
@@ -1035,7 +1035,7 @@ function LaneCard({ report, state, config }: { report: TimeReport; state: BoardS
   const max = Math.max(1, ...rows.map((g) => g.active + g.wait))
   return (
     <article className="tcard">
-      <h3>레인별 시간</h3>
+      <h3>{t('레인별 시간')}</h3>
       {rows.length ? (
         <ul className="lane-rows">
           {rows.map((g) => (
@@ -1055,7 +1055,7 @@ function LaneCard({ report, state, config }: { report: TimeReport; state: BoardS
           ))}
         </ul>
       ) : (
-        <p className="none">기록이 없어요.</p>
+        <p className="none">{t('기록이 없어요.')}</p>
       )}
     </article>
   )

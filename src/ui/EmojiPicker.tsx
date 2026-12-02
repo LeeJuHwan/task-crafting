@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { EMOJI_GROUPS } from './emojis'
+import { t } from '../i18n'
 
 export function EmojiPicker({ value, onChange, label, trigger, align = 'left' }: { value?: string; onChange: (v: string | undefined) => void; label: string; trigger?: ReactNode; align?: 'left' | 'right' }) {
   const [open, setOpen] = useState(false)
@@ -25,7 +26,7 @@ export function EmojiPicker({ value, onChange, label, trigger, align = 'left' }:
     const s = q.trim()
     if (!s) return EMOJI_GROUPS[tab].items
     const seen = new Set<string>()
-    return EMOJI_GROUPS.flatMap((g) => g.items).filter(([e, k]) => !seen.has(e) && (k.includes(s) || e === s) && seen.add(e))
+    return EMOJI_GROUPS.flatMap((g) => g.items).filter(([e, k]) => !seen.has(e) && (k.toLowerCase().includes(s.toLowerCase()) || e === s) && seen.add(e))
   }, [q, tab])
   const pick = (v: string | undefined) => {
     onChange(v)
@@ -39,12 +40,12 @@ export function EmojiPicker({ value, onChange, label, trigger, align = 'left' }:
       </button>
       {open && (
         <div className={`emo-pop ${align === 'right' ? 'to-right' : ''}`} role="dialog" aria-label={label}>
-          <input className="emo-q" autoFocus placeholder="검색" value={q} onChange={(e) => setQ(e.target.value)} aria-label="이모지 검색" />
+          <input className="emo-q" autoFocus placeholder={t('검색')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('이모지 검색')} />
           {!q.trim() && (
             <div className="emo-tabs" role="tablist">
               {EMOJI_GROUPS.map((g, i) => (
                 <button key={g.name} type="button" role="tab" aria-selected={tab === i} onClick={() => setTab(i)}>
-                  {g.name}
+                  {t(g.name)}
                 </button>
               ))}
             </div>
@@ -55,10 +56,10 @@ export function EmojiPicker({ value, onChange, label, trigger, align = 'left' }:
                 {e}
               </button>
             ))}
-            {!items.length && <p className="emo-none">찾는 이모지가 없어요.</p>}
+            {!items.length && <p className="emo-none">{t('찾는 이모지가 없어요.')}</p>}
           </div>
           <button type="button" className="none" aria-pressed={!value} onClick={() => pick(undefined)}>
-            없음
+            {t('없음')}
           </button>
         </div>
       )}

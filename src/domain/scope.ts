@@ -1,5 +1,6 @@
 import type { BoardState } from './reduce'
 import type { Card, Config, WorkEvent } from './types'
+import { t } from '../i18n'
 
 export type Scope = string
 
@@ -24,9 +25,9 @@ export function validScope(config: Config, scope: Scope | null | undefined): Sco
 }
 
 export function scopeName(config: Config, scope: Scope): string {
-  if (scope === ALL) return '전체'
-  if (scope.startsWith('lane:')) return config.lanes.find((l) => l.id === scope.slice(5))?.name ?? '전체'
-  return config.groups?.find((g) => g.id === scope)?.name ?? '전체'
+  if (scope === ALL) return t('전체')
+  if (scope.startsWith('lane:')) return config.lanes.find((l) => l.id === scope.slice(5))?.name ?? t('전체')
+  return config.groups?.find((g) => g.id === scope)?.name ?? t('전체')
 }
 
 export function inScope(config: Config, scope: Scope, card: Pick<Card, 'laneId'>): boolean {

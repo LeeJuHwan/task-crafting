@@ -1,7 +1,8 @@
+import { t } from '@/i18n'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 
-export function StatefulButton({ onClick, children, className, disabled, doneLabel = '저장됨' }: { onClick: () => Promise<unknown> | void; children: ReactNode; className?: string; disabled?: boolean; doneLabel?: string }) {
+export function StatefulButton({ onClick, children, className, disabled, doneLabel }: { onClick: () => Promise<unknown> | void; children: ReactNode; className?: string; disabled?: boolean; doneLabel?: string }) {
   const [st, setSt] = useState<'idle' | 'busy' | 'done'>('idle')
   return (
     <button
@@ -22,12 +23,12 @@ export function StatefulButton({ onClick, children, className, disabled, doneLab
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span key={st} className="sb-in" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.14 }}>
-          {st === 'busy' ? <i className="sb-spin" aria-label="저장 중" /> : st === 'done' ? (
+          {st === 'busy' ? <i className="sb-spin" aria-label={t('저장 중')} /> : st === 'done' ? (
             <>
               <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
                 <motion.path d="M2.5 7.5 L5.8 10.5 L11.5 3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3 }} />
               </svg>
-              {doneLabel}
+              {doneLabel ?? t('저장됨')}
             </>
           ) : (
             children

@@ -2,6 +2,7 @@ import type { BoardState } from './reduce'
 import type { Config, Meaning, WorkEvent } from './types'
 import { daysSince, weekStart } from './time'
 import { canCount, isBlocked, isUnplanned, pendingAfter } from './marks'
+import { t } from '../i18n'
 
 export function meaningOf(config: Config, statusId: string): Meaning | undefined {
   return config.statuses.find((s) => s.id === statusId)?.meaning
@@ -111,52 +112,52 @@ export function thieves(events: WorkEvent[], state: BoardState, config: Config, 
   return [
     {
       key: 'wip',
-      name: '너무 많은 진행 중 업무',
+      name: t('너무 많은 진행 중 업무'),
       value: `${sum.active}/${limit}`,
       note:
         sum.active > limit
-          ? `작업 중 한도를 ${sum.active - limit}개 넘었어요`
+          ? t('작업 중 한도를 {n}개 넘었어요', { n: sum.active - limit })
           : overCols.length
-            ? `${overCols.map((c) => c.name).join(', ')} 칸이 한도를 넘었어요`
+            ? t('{cols} 칸이 한도를 넘었어요', { cols: overCols.map((c) => c.name).join(', ') })
             : sum.active === limit
-              ? `꽉 찼어요. 시작하고 안 끝난 일 ${startedIds.size}장`
-              : `${limit - sum.active}자리 남았어요. 시작하고 안 끝난 일 ${startedIds.size}장`,
+              ? t('꽉 찼어요. 시작하고 안 끝난 일 {n}장', { n: startedIds.size })
+              : t('{left}자리 남았어요. 시작하고 안 끝난 일 {n}장', { left: limit - sum.active, n: startedIds.size }),
       level: sum.active > limit || overCols.length ? 'alert' : sum.active === limit ? 'full' : 'calm',
       ids: new Set([...activeIds, ...overCols.flatMap((c) => state.columns[c.id] ?? [])]),
     },
     {
       key: 'unplanned',
-      name: '계획에 없던 업무',
+      name: t('계획에 없던 업무'),
       value: canUnplanned ? String(sum.unplannedThisWeek) : '?',
       note: !canUnplanned
-        ? '내 규칙에서 계획에 없던 업무로 계산할 표시를 만들면 보여요'
+        ? t('내 규칙에서 계획에 없던 업무로 계산할 표시를 만들면 보여요')
         : sum.unplannedThisWeek > sum.plannedDoneThisWeek && sum.unplannedThisWeek
-          ? `끝낸 계획한 업무 ${sum.plannedDoneThisWeek}장보다 많아요`
-          : '이번 주에 들어온 계획에 없던 업무',
+          ? t('끝낸 계획한 업무 {n}장보다 많아요', { n: sum.plannedDoneThisWeek })
+          : t('이번 주에 들어온 계획에 없던 업무'),
       level: canUnplanned && sum.unplannedThisWeek > sum.plannedDoneThisWeek && sum.unplannedThisWeek ? 'alert' : 'calm',
       ids: unplannedIds,
     },
     {
       key: 'waiting',
-      name: '의존성',
+      name: t('의존성'),
       value: String(waitIds.size),
-      note: `막힌 일 ${stuck.length}, 나를 기다리는 일 ${blockingMe.length}${sum.oldestWaitDays ? `, 최장 ${sum.oldestWaitDays}일` : ''}`,
+      note: t('막힌 일 {stuck}, 나를 기다리는 일 {mine}', { stuck: stuck.length, mine: blockingMe.length }) + (sum.oldestWaitDays ? t(', 최장 {n}일', { n: sum.oldestWaitDays }) : ''),
       level: blockingMe.length > 0 || sum.oldestWaitDays >= config.rules.remindAfterDays || stuck.some((c) => pendingAfter(c, state, config).length && m(c.id) === 'active') ? 'alert' : 'calm',
       ids: waitIds,
     },
     {
       key: 'neglected',
-      name: '방치된 업무',
+      name: t('방치된 업무'),
       value: String(neglectIds.size),
-      note: neglectIds.size ? `${NEGLECT_DAYS}일 넘게 같은 칸에 있어요` : '오래 묵은 일이 없어요',
+      note: neglectIds.size ? t('{n}일 넘게 같은 칸에 있어요', { n: NEGLECT_DAYS }) : t('오래 묵은 일이 없어요'),
       level: neglectIds.size ? 'alert' : 'calm',
       ids: neglectIds,
     },
     {
       key: 'priority',
-      name: '충돌하는 우선순위',
+      name: t('충돌하는 우선순위'),
       value: topPrio ? `${topIds.size}` : '?',
-      note: !topPrio ? '우선순위 등급이 있어야 셀 수 있어요' : topIds.size > PRIORITY_CLASH ? `${topPrio.name} 카드가 ${topIds.size}장이에요. 무엇부터 할지 정해 주세요` : `${topPrio.name} ${topIds.size}장`,
+      note: !topPrio ? t('우선순위 등급이 있어야 셀 수 있어요') : topIds.size > PRIORITY_CLASH ? t('{p} 카드가 {n}장이에요. 무엇부터 할지 정해 주세요', { p: topPrio.name, n: topIds.size }) : t('{p} {n}장', { p: topPrio.name, n: topIds.size }),
       level: !topPrio ? 'calm' : topIds.size > PRIORITY_CLASH ? 'alert' : topIds.size === PRIORITY_CLASH ? 'full' : 'calm',
       ids: topIds,
     },
