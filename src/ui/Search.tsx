@@ -135,7 +135,6 @@ export function SearchModal({ onClose, onPick }: { onClose: () => void; onPick: 
                     )}
                     <span className="srch-m">
                       <span className="srch-st">
-                        <i className="st-dot" style={st?.color ? { background: st.color } : undefined} aria-hidden="true" />
                         {st?.name ?? t('알 수 없는 상태')}
                       </span>
                       {lane && (

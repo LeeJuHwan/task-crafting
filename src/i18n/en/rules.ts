@@ -96,8 +96,6 @@ const en: Record<string, string> = {
   '{name} {n}번째에 놓았어요.': 'Dropped {name} at position {n}.',
   '{name} 옮기기를 취소했어요.': 'Stopped moving {name}.',
   'Space로 집고, 위아래 화살표로 옮기고, Space로 놓아요. Esc로 취소해요.': 'Press Space to pick up, the up and down arrows to move, and Space to drop. Esc cancels.',
-  '이 상태': 'this status',
-  '칸 색': 'Column color',
 }
 
 export default en

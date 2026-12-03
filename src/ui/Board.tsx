@@ -465,7 +465,6 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
               parked.map((st, i) => (
                 <div key={st.id} className="colhead m-parked" style={{ gridColumn: i + 1, gridRow: 1 }}>
                   <div className="row">
-                    {st.color && <i className="st-dot" style={{ background: st.color }} aria-hidden="true" />}
                     <span className="name">{st.name}</span>
                     <button type="button" className="n link" onClick={() => setBacklogList(true)} title={oldestOf(st.id) > 0 ? t('전체 보기, 가장 오래된 것 {n}일', { n: oldestOf(st.id) }) : t('전체 보기')}>
                       {t('{n}장', { n: colIds(st.id).length })}
@@ -493,7 +492,6 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
             return (
               <div key={st.id} className={`colhead m-${st.meaning} ${over ? 'over' : full ? 'full' : ''}`} style={{ gridColumn: col, gridRow: 1 }}>
                 <div className="row">
-                  {st.color && <i className="st-dot" style={{ background: st.color }} aria-hidden="true" />}
                   <span className="name">{st.name}</span>
                   <span className="n">{lim != null ? `${count}/${lim}` : st.meaning === 'done' ? t('이번 주 {n}', { n }) : n}</span>
 

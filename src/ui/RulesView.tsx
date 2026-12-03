@@ -61,7 +61,6 @@ export function RulesView() {
   const markUse = (id: string) => Object.values(state.cards).filter((c) => c.marks.includes(id)).length
 
   const upd = (i: number, p: Partial<Status>) => setDraft({ ...draft, statuses: draft.statuses.map((s, j) => (j === i ? { ...s, ...p } : s)) })
-  const [openStColor, setOpenStColor] = useState<string | null>(null)
   const count = (id: string) => state.columns[id]?.length ?? 0
 
   return (
@@ -75,7 +74,6 @@ export function RulesView() {
         <div className="st-rows">
           <div className="st-row st-head" aria-hidden="true">
             <span />
-            <span />
             <span>{t('이름')}</span>
             <span>{t('계산 방식')}</span>
             <span className="c">{t('칸 한도')}</span>
@@ -85,7 +83,6 @@ export function RulesView() {
           <SortableList ids={draft.statuses.map((s) => s.id)} nameOf={(id) => draft.statuses.find((s) => s.id === id)?.name ?? ''} onMove={(a, b) => setDraft((d) => ({ ...d, statuses: moveById(d.statuses, a, b) }))}>
           {draft.statuses.map((s, i) => (
             <SortableRow className="st-row" key={s.id} id={s.id} handleLabel={t('{name} 순서 바꾸기', { name: s.name || t('이름 없음') })}>
-              <StatusColor value={s.color} name={s.name} open={openStColor === s.id} onToggle={() => setOpenStColor((v) => (v === s.id ? null : s.id))} onPick={(color) => { upd(i, { color }); setOpenStColor(null) }} />
               <input className="inp" value={s.name} onChange={(e) => upd(i, { name: e.target.value })} aria-label={t('상태 이름')} />
               <select className="inp" value={s.meaning} onChange={(e) => upd(i, { meaning: e.target.value as Meaning })} aria-label={t('의미')}>
                 {MEANINGS.map((m) => (
@@ -404,23 +401,6 @@ export function RulesView() {
       </div>
     </div>
     </>
-  )
-}
-
-function StatusColor({ value, name, open, onToggle, onPick }: { value?: string; name: string; open: boolean; onToggle: () => void; onPick: (color: string | undefined) => void }) {
-  const label = name || t('이 상태')
-  return (
-    <div className="kd-pick st-pick">
-      <button type="button" className={`st-sw ${value ? '' : 'none'}`} style={value ? { background: value } : undefined} aria-label={t('{name}의 색 바꾸기', { name: label })} title={t('칸 색')} aria-expanded={open} onClick={onToggle} />
-      {open && (
-        <div className="palette pop st-pal" role="radiogroup" aria-label={t('{name}의 색', { name: label })}>
-          <button type="button" role="radio" className="none" aria-checked={!value} aria-label={t('색 없음')} title={t('색 없음')} onClick={() => onPick(undefined)} />
-          {PALETTE.map((p) => (
-            <button key={p.color} type="button" role="radio" aria-checked={value === p.color} aria-label={t(p.name)} title={t(p.name)} style={{ background: p.color }} onClick={() => onPick(p.color)} />
-          ))}
-        </div>
-      )}
-    </div>
   )
 }
 
