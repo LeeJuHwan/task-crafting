@@ -89,6 +89,15 @@ const en: Record<string, string> = {
   '표시 이모지': 'Mark emoji',
   '표시 추가': 'Add mark',
   '한도와 기준': 'Limits',
+  '끌어서 순서 바꾸기': 'Drag to reorder',
+  '{name} 순서 바꾸기': 'Reorder {name}',
+  '{name} 집었어요. 지금 {n}번째예요.': 'Picked up {name}. It is at position {n}.',
+  '{name} {n}번째 자리로 옮기는 중이에요.': 'Moving {name} to position {n}.',
+  '{name} {n}번째에 놓았어요.': 'Dropped {name} at position {n}.',
+  '{name} 옮기기를 취소했어요.': 'Stopped moving {name}.',
+  'Space로 집고, 위아래 화살표로 옮기고, Space로 놓아요. Esc로 취소해요.': 'Press Space to pick up, the up and down arrows to move, and Space to drop. Esc cancels.',
+  '이 상태': 'this status',
+  '칸 색': 'Column color',
 }
 
 export default en

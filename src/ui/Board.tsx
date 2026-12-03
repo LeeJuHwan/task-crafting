@@ -4,24 +4,28 @@ import {
   KeyboardSensor,
   MouseSensor,
   TouchSensor,
+  closestCenter,
   closestCorners,
   pointerWithin,
+  useDraggable,
   useDroppable,
   useSensor,
   useSensors,
   type CollisionDetection,
   type DragEndEvent,
   type DroppableContainer,
+  type KeyboardCoordinateGetter,
 } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { expediteIds, meaningOf, parentIds, thieves, wipIds, type ThiefKey } from '../domain/metrics'
-import { ALL, scoped, validScope } from '../domain/scope'
+import { ALL, groupOfLane, scoped, validScope } from '../domain/scope'
 import { daysSince, fmtDate, weekStart } from '../domain/time'
 import { PAPER, type Card, type Mark, type Status, type StickyColor } from '../domain/types'
 import { childProgress, colorOf, dependents, overdue, pendingAfter } from '../domain/marks'
 import { useBoard } from '../store/boardStore'
 import { useActions } from './actions'
+import { moveById } from '../domain/order'
 import { DoneCheck } from './Badges'
 import { ruleSteps } from '../domain/rules'
 import { useApp } from './context'
@@ -47,6 +51,47 @@ type Load = 'warn' | 'risk' | 'overload'
 const LOAD_LABEL: Record<Load, string> = { warn: '부하 주의', risk: '부하 위험', overload: '과부하' }
 const loadLevel = (count: number, lim: number): Load => (count >= lim * 2 ? 'overload' : count - lim >= 2 ? 'risk' : 'warn')
 
+const isLaneDrag = (id: unknown) => String(id).startsWith('lane:')
+const isLaneDrop = (id: unknown) => String(id).startsWith('laneband:')
+
+/** Lanes drop only onto another lane's band in the same group; stickies never see lane bands. */
+const collideAll: CollisionDetection = (args) => {
+  if (isLaneDrag(args.active.id)) {
+    const group: unknown = args.active.data.current?.group
+    const bands = args.droppableContainers.filter((c) => isLaneDrop(c.id) && c.data.current?.group === group)
+    // Lanes fold when the drag starts, so the grip moves away from the pointer: aim by the pointer, not by the grip.
+    if (!args.pointerCoordinates) return closestCenter({ ...args, droppableContainers: bands })
+    const y = args.pointerCoordinates.y
+    let best: { c: DroppableContainer; d: number } | null = null
+    for (const c of bands) {
+      const r = args.droppableRects.get(c.id)
+      if (!r) continue
+      const d = Math.abs(r.top + r.height / 2 - y)
+      if (!best || d < best.d) best = { c, d }
+    }
+    return best ? [{ id: best.c.id, data: { droppableContainer: best.c, value: best.d } }] : []
+  }
+  return collide({ ...args, droppableContainers: args.droppableContainers.filter((c) => !isLaneDrop(c.id)) })
+}
+
+/** ↑↓ jump a picked-up lane to the band above or below in its group; stickies keep the sortable keys. */
+const keyCoords: KeyboardCoordinateGetter = (event, args) => {
+  const { active, collisionRect, droppableRects, droppableContainers } = args.context
+  if (!active || !isLaneDrag(active.id)) return sortableKeyboardCoordinates(event, args)
+  if (!collisionRect || (event.code !== 'ArrowDown' && event.code !== 'ArrowUp')) return undefined
+  event.preventDefault()
+  const group: unknown = active.data.current?.group
+  const tops = droppableContainers
+    .getEnabled()
+    .filter((c) => isLaneDrop(c.id) && c.data.current?.group === group)
+    .map((c) => droppableRects.get(c.id)?.top)
+    .filter((y): y is number => y != null)
+    .sort((a, b) => a - b)
+  const y = collisionRect.top
+  const next = event.code === 'ArrowDown' ? tops.find((top) => top > y + 1) : [...tops].reverse().find((top) => top < y - 1)
+  return next == null ? undefined : { x: collisionRect.left, y: next }
+}
+
 const collide: CollisionDetection = (args) => {
   if (!args.pointerCoordinates) return closestCorners(args)
   const hits = pointerWithin(args)
@@ -69,6 +114,23 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
   const full = useBoard(store)
   const { move, writeInto, hold, tidy } = useActions()
   const [dragId, setDragId] = useState<string | null>(null)
+  const laneChip = useRef<HTMLDivElement>(null)
+  const laneFrom = useRef<{ x: number; y: number } | null>(null)
+  const laneOff = useRef<{ x: number; y: number } | null>(null)
+  /** Moves the floating lane chip with the pointer by style only, so the board does not re-render on every move. */
+  const placeChip = (dx: number, dy: number) => {
+    const el = laneChip.current
+    const from = laneFrom.current
+    if (!el || !from) return
+    if (!laneOff.current) {
+      // A transformed ancestor (Obsidian's view) makes `fixed` relative to it, so measure where 0,0 lands.
+      const r = el.getBoundingClientRect()
+      laneOff.current = { x: r.left, y: r.top }
+    }
+    el.style.setProperty('--lx', `${from.x + dx + 14 - laneOff.current.x}px`)
+    el.style.setProperty('--ly', `${from.y + dy - 15 - laneOff.current.y}px`)
+    el.classList.add('on')
+  }
   const { prefs } = useApp().host
   const [scopePref, setScopePref] = useState(() => prefs.get('flow:scope'))
   const scope = validScope(full.config, scopePref)
@@ -122,7 +184,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates, keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] } }),
+    useSensor(KeyboardSensor, { coordinateGetter: keyCoords, keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] } }),
   )
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFocus(null)
@@ -187,12 +249,23 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
     return s.meaning === 'done' ? ids.filter((id) => (state.cards[id]?.doneAt ?? 0) >= ws && !archivedLanes.has(state.cards[id]?.laneId ?? '')) : ids
   }
 
+  const laneDrag = dragId && isLaneDrag(dragId) ? dragId.slice(5) : null
+  const laneName = (id: string) => full.config.lanes.find((l) => l.id === id)?.name || t('이름 없음')
+  const moveLane = async (from: string, to: string) => {
+    if (from === to || groupOfLane(full.config, from) !== groupOfLane(full.config, to)) return
+    await store.setConfig({ ...full.config, lanes: moveById(full.config.lanes, from, to) })
+  }
+
   function onEnd(e: DragEndEvent) {
     setDragId(null)
     const { active, over } = e
     if (!over) return
     const id = String(active.id)
     const overId = String(over.id)
+    if (isLaneDrag(id)) {
+      if (isLaneDrop(overId)) void moveLane(id.slice(5), overId.slice(9))
+      return
+    }
     if (overId.startsWith('cell:')) {
       const [, to, lane] = overId.split(':')
       const laneId = lanes.length ? (lane === '*' ? undefined : lane || null) : undefined
@@ -354,23 +427,29 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
 
       <DndContext
         sensors={sensors}
-        collisionDetection={collide}
+        collisionDetection={collideAll}
         onDragStart={(e) => {
+          const ev = e.activatorEvent
+          laneFrom.current = isLaneDrag(e.active.id) && ev && 'clientX' in ev ? { x: (ev as PointerEvent).clientX, y: (ev as PointerEvent).clientY } : null
+          laneOff.current = null
           setDragId(String(e.active.id))
+        }}
+        onDragMove={(e) => {
+          if (laneFrom.current) placeChip(e.delta.x, e.delta.y)
         }}
         onDragEnd={onEnd}
         onDragCancel={() => setDragId(null)}
         accessibility={{
           announcements: {
-            onDragStart: () => t('스티키를 집었어요.'),
-            onDragOver: ({ over }) => (over ? t('옮길 자리를 고르는 중이에요.') : t('놓을 곳이 없어요.')),
-            onDragEnd: ({ over }) => (over ? t('스티키를 놓았어요.') : t('제자리로 돌아갔어요.')),
+            onDragStart: ({ active }) => (isLaneDrag(active.id) ? t('{name} 레인을 집었어요. 위아래 화살표로 옮겨요.', { name: laneName(String(active.id).slice(5)) }) : t('스티키를 집었어요.')),
+            onDragOver: ({ active, over }) => (isLaneDrag(active.id) && over ? t('{name} 레인 자리로 옮기는 중이에요.', { name: laneName(String(over.id).slice(9)) }) : over ? t('옮길 자리를 고르는 중이에요.') : t('놓을 곳이 없어요.')),
+            onDragEnd: ({ active, over }) => (isLaneDrag(active.id) ? (over ? t('레인을 놓았어요.') : t('제자리로 돌아갔어요.')) : over ? t('스티키를 놓았어요.') : t('제자리로 돌아갔어요.')),
             onDragCancel: () => t('옮기기를 취소했어요.'),
           },
         }}
       >
         <div
-          className={`surface ${lanes.length ? 'has-lanes' : ''} ${showRelated || focused ? 'focusing' : ''}`}
+          className={`surface ${lanes.length ? 'has-lanes' : ''} ${showRelated || focused ? 'focusing' : ''} ${laneDrag ? 'lane-dragging' : ''}`}
           style={{
             gridTemplateColumns: cols.map((c) => c.track).join(' '),
             gridTemplateRows: `repeat(${rowCount - 1}, auto) minmax(0, 1fr)`,
@@ -386,6 +465,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
               parked.map((st, i) => (
                 <div key={st.id} className="colhead m-parked" style={{ gridColumn: i + 1, gridRow: 1 }}>
                   <div className="row">
+                    {st.color && <i className="st-dot" style={{ background: st.color }} aria-hidden="true" />}
                     <span className="name">{st.name}</span>
                     <button type="button" className="n link" onClick={() => setBacklogList(true)} title={oldestOf(st.id) > 0 ? t('전체 보기, 가장 오래된 것 {n}일', { n: oldestOf(st.id) }) : t('전체 보기')}>
                       {t('{n}장', { n: colIds(st.id).length })}
@@ -413,6 +493,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
             return (
               <div key={st.id} className={`colhead m-${st.meaning} ${over ? 'over' : full ? 'full' : ''}`} style={{ gridColumn: col, gridRow: 1 }}>
                 <div className="row">
+                  {st.color && <i className="st-dot" style={{ background: st.color }} aria-hidden="true" />}
                   <span className="name">{st.name}</span>
                   <span className="n">{lim != null ? `${count}/${lim}` : st.meaning === 'done' ? t('이번 주 {n}', { n }) : n}</span>
 
@@ -455,15 +536,17 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
             const cellRow = lanes.length ? 3 + k * 2 : 2
             const laneTotal = main.reduce((n, st) => n + inRow(visible(st), row.id).length, 0) + (drawer ? parked.reduce((n, st) => n + inRow(colIds(st.id), row.id).length, 0) : 0)
             const slim = lanes.length > 0 && laneTotal === 0
-            const hidden = row.id != null && hiddenLanes.includes(row.id)
+            const hidden = !!laneDrag || (row.id != null && hiddenLanes.includes(row.id))
+            const group = row.id != null ? groupOfLane(full.config, row.id) : null
             return (
               <Fragment key={row.id ?? 'none'}>
                 {lanes.length > 0 && (
-                  <div className={`lane-band ${row.id == null ? 'stray' : ''} ${slim ? 'slim' : ''} ${hidden ? 'is-hidden' : ''}`} style={{ gridColumn: `${drawer || !parked.length ? 1 : 2} / -1`, gridRow: bandRow }}>
+                  <LaneBand id={row.id} group={group} dragging={!!laneDrag} lifted={laneDrag === row.id} className={`lane-band ${row.id == null ? 'stray' : ''} ${slim ? 'slim' : ''} ${hidden ? 'is-hidden' : ''}`} style={{ gridColumn: `${drawer || !parked.length ? 1 : 2} / -1`, gridRow: bandRow }}>
                     <span className="lane-head">
+                      {row.id != null && lanes.length > 1 && <LaneGrip id={row.id} name={row.name} group={group} />}
                       <span className="lane-name">{row.name}</span>
                       <small className="lane-n">{laneTotal}</small>
-                      {row.id != null && (
+                      {row.id != null && !laneDrag && (
                         <button type="button" className="lane-eye" onClick={() => toggleLane(row.id as string)} aria-label={hidden ? t('{name} 보이기', { name: row.name }) : t('{name} 숨기기', { name: row.name })} title={hidden ? t('보이기') : t('숨기기')}>
                           {hidden ? <IconEyeOff size={14} stroke={2} /> : <IconEye size={14} stroke={2} />}
                         </button>
@@ -473,7 +556,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
             setFocus(null)
             openCard(selected === id ? null : id)
           }} />}
-                  </div>
+                  </LaneBand>
                 )}
                 {!hidden && parked.length > 0 &&
                   drawer &&
@@ -559,9 +642,49 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
           </Dialog>
         )}
 
+        {laneDrag && laneFrom.current && (
+          <div ref={laneChip} className="lane-lift" aria-hidden="true">
+            <span className="lane-head">
+              <span className="lane-grip"><GripDots /></span>
+              <span className="lane-name">{laneName(laneDrag)}</span>
+            </span>
+          </div>
+        )}
         <DragOverlay>{dragId && state.cards[dragId] ? <motion.div className="lift" initial={{ rotate: 0, scale: 1 }} animate={{ rotate: 3, scale: 1.05 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}><StickyView card={state.cards[dragId]} info={infoOf(dragId)} compact={meaningOf(config, state.cards[dragId].statusId) === 'parked'} meaning={meaningOf(config, state.cards[dragId].statusId) ?? 'queue'} remindAfterDays={config.rules.remindAfterDays} now={now} overlay /></motion.div> : null}</DragOverlay>
       </DndContext>
     </>
+  )
+}
+
+function GripDots() {
+  return (
+    <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true">
+      {[2.5, 7, 11.5].map((y) => (
+        <g key={y}>
+          <circle cx="2" cy={y} r="1.2" />
+          <circle cx="6" cy={y} r="1.2" />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+/** The grip in a lane's title. Only the grip starts a lane drag, so stickies drag as before. */
+function LaneGrip({ id, name, group }: { id: string; name: string; group: string | null }) {
+  const { attributes, listeners, setNodeRef } = useDraggable({ id: 'lane:' + id, data: { group } })
+  return (
+    <button type="button" ref={setNodeRef} className="lane-grip" aria-label={t('{name} 레인 순서 바꾸기', { name: name || t('이름 없음') })} title={t('끌어서 레인 순서 바꾸기')} {...attributes} {...listeners}>
+      <GripDots />
+    </button>
+  )
+}
+
+function LaneBand({ id, group, dragging, lifted, className, style, children }: { id: string | null; group: string | null; dragging: boolean; lifted: boolean; className: string; style: CSSProperties; children: ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: 'laneband:' + (id ?? ''), data: { group }, disabled: !dragging || id == null })
+  return (
+    <div ref={setNodeRef} className={`${className} ${lifted ? 'lifted' : ''} ${isOver && !lifted ? 'lane-over' : ''}`} style={style}>
+      {children}
+    </div>
   )
 }
 
