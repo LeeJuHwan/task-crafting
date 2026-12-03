@@ -1,4 +1,4 @@
-import { IconCamera } from '@tabler/icons-react'
+import { IconCamera, IconSearch } from '@tabler/icons-react'
 import { copyImage, snapshotPng } from './ui/snapshot'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { motion } from 'motion/react'
@@ -13,6 +13,7 @@ import { AppCtx, useApp, type AppApi, type AskOptions, type HoldNote, type OverC
 import { AskModal, CaptureModal, ConfirmModal, HelpModal, HoldNoteModal, OverModal } from './ui/Modals'
 import { Review } from './ui/Review'
 import { RulesView } from './ui/RulesView'
+import { SearchModal } from './ui/Search'
 import { isEn, monthDay, t, weekday } from './i18n'
 
 const FULL_WD_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -31,6 +32,7 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
   const [overQ, setOverQ] = useState<{ opts: OverOptions; resolve: (v: OverChoice | null) => void } | null>(null)
   const [capture, setCapture] = useState(false)
   const [help, setHelp] = useState(false)
+  const [search, setSearch] = useState(false)
   const [toastMsg, setToastMsg] = useState<{ text: string; action?: { label: string; run: () => void } } | null>(null)
   const [confirmQ, setConfirmQ] = useState<{ o: { title: string; body: string; ok: string; danger?: boolean }; resolve: (v: boolean) => void } | null>(null)
   const [shaking, setShaking] = useState(false)
@@ -77,11 +79,14 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
       const v = (e as CustomEvent<View>).detail
       if (VIEWS.includes(v)) go(v)
     }
+    const onSearch = () => setSearch(true)
     host.events.addEventListener('capture', on)
     host.events.addEventListener('navigate', onNav)
+    host.events.addEventListener('search', onSearch)
     return () => {
       host.events.removeEventListener('capture', on)
       host.events.removeEventListener('navigate', onNav)
+      host.events.removeEventListener('search', onSearch)
     }
   }, [host, go])
 
@@ -163,13 +168,24 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || ask || holdQ || overQ || capture || help || confirmQ) return
+      const modal = ask || holdQ || overQ || capture || help || confirmQ || search
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K' || e.key === 'ㅏ')) {
+        if (modal) return
+        e.preventDefault()
+        setSearch(true)
+        return
+      }
+      if (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName) || modal) return
       if (e.key === 'Escape' && selected) openCard(null)
       if (e.key === '?') {
         e.preventDefault()
         setHelp(true)
       }
-      if ((e.key === 'n' || e.key === 'N' || e.key === 'ㅜ' || ((e.metaKey || e.ctrlKey) && e.key === 'k')) && view === 'board') {
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault()
+        setSearch(true)
+      }
+      if ((e.key === 'n' || e.key === 'N' || e.key === 'ㅜ') && view === 'board') {
         e.preventDefault()
         setCapture(true)
       }
@@ -177,7 +193,7 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
     const target: EventTarget | null = host.kind === 'obsidian' ? rootRef.current : window
     target?.addEventListener('keydown', onKey as EventListener)
     return () => target?.removeEventListener('keydown', onKey as EventListener)
-  }, [ask, holdQ, overQ, capture, view, selected, openCard, help, confirmQ, host])
+  }, [ask, holdQ, overQ, capture, view, selected, openCard, help, confirmQ, host, search])
 
   useEffect(() => {
     const on = () => setHelp(true)
@@ -229,6 +245,17 @@ export default function App({ store, host }: { store: BoardStore; host: Host }) 
         />
       )}
       {help && <HelpModal onClose={() => setHelp(false)} />}
+      {search && (
+        <SearchModal
+          onClose={() => setSearch(false)}
+          onPick={(id) => {
+            if (view !== 'rules') return openCard(id)
+            if (host.useHash) window.addEventListener('hashchange', () => openCard(id), { once: true })
+            go('board')
+            if (!host.useHash) openCard(id)
+          }}
+        />
+      )}
       {confirmQ && (
         <ConfirmModal
           {...confirmQ.o}
@@ -287,6 +314,9 @@ function TopBar({ view, onWrite }: { view: View; onWrite: () => void }) {
         {isEn() ? `${FULL_WD_EN[d.getDay()]}, ${monthDay(d)}` : `${monthDay(d)} ${weekday(d.getDay())}요일`}
       </span>
       <span className="sp" />
+      <button type="button" className="snap-btn no-snap" aria-label={t('할 일 찾기')} title={t('할 일 찾기 (/, ⌘K)')} onClick={() => host.events.dispatchEvent(new Event('search'))}>
+        <IconSearch size={17} stroke={1.8} />
+      </button>
       <button type="button" className="snap-btn no-snap" aria-label={t('화면 캡처')} title={t('화면 캡처')} onClick={() => host.events.dispatchEvent(new Event('snapshot'))}>
         <IconCamera size={17} stroke={1.8} />
       </button>

@@ -46,6 +46,7 @@ export function Dialog({ onClose, className, labelledBy, label, children }: { on
 
 const KEYS: [string, string][] = [
   ['N', '작성하기'],
+  ['/, ⌘ K', '할 일 찾기'],
   ['더블클릭', '칸에 바로 스티키 붙이기, 붙은 스티키는 제목 고치기'],
   ['Tab', '적는 중에 스티키 색 바꾸기'],
   ['Enter', '스티키 붙이기, 고른 스티키 상세 열기'],

@@ -47,6 +47,8 @@ export interface Status {
   name: string
   meaning: Meaning
   limit?: number
+  /** Optional dot color shown next to the column name. Older configs leave it out. */
+  color?: string
 }
 
 export interface LaneGroup {

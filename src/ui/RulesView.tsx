@@ -13,6 +13,8 @@ import { EmojiPicker } from './EmojiPicker'
 import { ruleSteps } from '../domain/rules'
 import { ro } from '../domain/josa'
 import { t } from '../i18n'
+import { SortableList, SortableRow } from './SortableRows'
+import { moveById } from '../domain/order'
 
 const REQUIRED: Meaning[] = ['queue', 'active', 'done']
 
@@ -30,21 +32,7 @@ export function RulesView() {
   const missing = REQUIRED.filter((m) => !draft.statuses.some((s) => s.meaning === m))
   const blank = draft.statuses.some((s) => !s.name.trim()) || draft.colors.some((c) => !c.name.trim()) || draft.marks.some((m) => !m.name.trim()) || draft.lanes.some((l) => !l.name.trim()) || (draft.groups ?? []).some((g) => !g.name.trim()) || draft.priorities.some((x) => !x.name.trim())
   const updLane = (i: number, p: Partial<Lane>) => setDraft({ ...draft, lanes: draft.lanes.map((l, j) => (j === i ? { ...l, ...p } : l)) })
-  const swapLane = (i: number, d: number) => {
-    const a = [...draft.lanes]
-    const j = i + d
-    if (j < 0 || j >= a.length) return
-    ;[a[i], a[j]] = [a[j], a[i]]
-    setDraft({ ...draft, lanes: a })
-  }
   const updPrio = (i: number, name: string) => setDraft({ ...draft, priorities: draft.priorities.map((x, j) => (j === i ? { ...x, name } : x)) })
-  const swapPrio = (i: number, d: number) => {
-    const j = i + d
-    if (j < 0 || j >= draft.priorities.length) return
-    const next = [...draft.priorities]
-    ;[next[i], next[j]] = [next[j], next[i]]
-    setDraft({ ...draft, priorities: next })
-  }
   const prioUse = (id: string) => Object.values(state.cards).filter((c) => c.priorityId === id).length
   const presetPrio = (names: string[]) => setDraft({ ...draft, priorities: names.map((name) => ({ id: 'p-' + uid(), name })) })
   const laneUse = (id: string) => Object.values(state.cards).filter((c) => c.laneId === id).length
@@ -73,13 +61,7 @@ export function RulesView() {
   const markUse = (id: string) => Object.values(state.cards).filter((c) => c.marks.includes(id)).length
 
   const upd = (i: number, p: Partial<Status>) => setDraft({ ...draft, statuses: draft.statuses.map((s, j) => (j === i ? { ...s, ...p } : s)) })
-  const swap = (i: number, d: number) => {
-    const a = [...draft.statuses]
-    const j = i + d
-    if (j < 0 || j >= a.length) return
-    ;[a[i], a[j]] = [a[j], a[i]]
-    setDraft({ ...draft, statuses: a })
-  }
+  const [openStColor, setOpenStColor] = useState<string | null>(null)
   const count = (id: string) => state.columns[id]?.length ?? 0
 
   return (
@@ -93,22 +75,17 @@ export function RulesView() {
         <div className="st-rows">
           <div className="st-row st-head" aria-hidden="true">
             <span />
+            <span />
             <span>{t('이름')}</span>
             <span>{t('계산 방식')}</span>
             <span className="c">{t('칸 한도')}</span>
             <span className="r">{t('카드')}</span>
             <span />
           </div>
+          <SortableList ids={draft.statuses.map((s) => s.id)} nameOf={(id) => draft.statuses.find((s) => s.id === id)?.name ?? ''} onMove={(a, b) => setDraft((d) => ({ ...d, statuses: moveById(d.statuses, a, b) }))}>
           {draft.statuses.map((s, i) => (
-            <div className="st-row" key={s.id}>
-              <div className="ord">
-                <button type="button" onClick={() => swap(i, -1)} aria-label={t('위로')}>
-                  ↑
-                </button>
-                <button type="button" onClick={() => swap(i, 1)} aria-label={t('아래로')}>
-                  ↓
-                </button>
-              </div>
+            <SortableRow className="st-row" key={s.id} id={s.id} handleLabel={t('{name} 순서 바꾸기', { name: s.name || t('이름 없음') })}>
+              <StatusColor value={s.color} name={s.name} open={openStColor === s.id} onToggle={() => setOpenStColor((v) => (v === s.id ? null : s.id))} onPick={(color) => { upd(i, { color }); setOpenStColor(null) }} />
               <input className="inp" value={s.name} onChange={(e) => upd(i, { name: e.target.value })} aria-label={t('상태 이름')} />
               <select className="inp" value={s.meaning} onChange={(e) => upd(i, { meaning: e.target.value as Meaning })} aria-label={t('의미')}>
                 {MEANINGS.map((m) => (
@@ -138,8 +115,9 @@ export function RulesView() {
               >
                 {t('지우기@delete')}
               </button>
-            </div>
+            </SortableRow>
           ))}
+          </SortableList>
         </div>
         <button type="button" className="btn" onClick={() => setDraft({ ...draft, statuses: [...draft.statuses, { id: 's-' + uid(), name: t('새 상태'), meaning: 'waiting' }] })}>
           + {t('상태 추가')}
@@ -184,16 +162,9 @@ export function RulesView() {
       <section className="card-sec">
         <h2>{t('가로 레인')}</h2>
         <div className="st-rows">
+          <SortableList ids={draft.lanes.filter((l) => !l.archived).map((l) => l.id)} nameOf={(id) => draft.lanes.find((l) => l.id === id)?.name ?? ''} onMove={(a, b) => setDraft((d) => ({ ...d, lanes: moveById(d.lanes, a, b) }))}>
           {draft.lanes.map((l, i) => l.archived ? null : (
-            <div className={`ln-row ${(draft.groups ?? []).length ? 'with-group' : ''}`} key={l.id}>
-              <div className="ord">
-                <button type="button" onClick={() => swapLane(i, -1)} aria-label={t('위로')}>
-                  ↑
-                </button>
-                <button type="button" onClick={() => swapLane(i, 1)} aria-label={t('아래로')}>
-                  ↓
-                </button>
-              </div>
+            <SortableRow className={`ln-row ${(draft.groups ?? []).length ? 'with-group' : ''}`} key={l.id} id={l.id} handleLabel={t('{name} 순서 바꾸기', { name: l.name || t('이름 없음') })}>
               <input className="inp" value={l.name} onChange={(e) => updLane(i, { name: e.target.value })} aria-label={t('레인 이름')} />
               {(draft.groups ?? []).length > 0 && (
                 <select className="inp" value={l.groupId && draft.groups?.some((g) => g.id === l.groupId) ? l.groupId : (draft.groups?.[0]?.id ?? '')} onChange={(e) => updLane(i, { groupId: e.target.value })} aria-label={t('그룹')}>
@@ -211,8 +182,9 @@ export function RulesView() {
               <button type="button" className="btn sm" onClick={() => setDraft({ ...draft, lanes: draft.lanes.filter((_, j) => j !== i) })}>
                 {t('지우기@delete')}
               </button>
-            </div>
+            </SortableRow>
           ))}
+          </SortableList>
         </div>
         {draft.lanes.some((l) => l.archived) && (
           <div className="exp-group ln-box">
@@ -319,24 +291,18 @@ export function RulesView() {
         <h2>{t('우선순위 등급')}</h2>
         {draft.priorities.length > 0 && (
           <div className="st-rows">
+            <SortableList ids={draft.priorities.map((x) => x.id)} nameOf={(id) => draft.priorities.find((x) => x.id === id)?.name ?? ''} onMove={(a, b) => setDraft((d) => ({ ...d, priorities: moveById(d.priorities, a, b) }))}>
             {draft.priorities.map((x, i) => (
-              <div className="pr-row" key={x.id}>
-                <div className="ord">
-                  <button type="button" onClick={() => swapPrio(i, -1)} aria-label={t('위로')}>
-                    ↑
-                  </button>
-                  <button type="button" onClick={() => swapPrio(i, 1)} aria-label={t('아래로')}>
-                    ↓
-                  </button>
-                </div>
+              <SortableRow className="pr-row" key={x.id} id={x.id} handleLabel={t('{name} 순서 바꾸기', { name: x.name || t('이름 없음') })}>
                 <PrioBadge name={x.name || t('이름 없음')} level={i} />
                 <input className="inp" value={x.name} onChange={(e) => updPrio(i, e.target.value)} aria-label={t('등급 이름')} />
                 <span className="cnt">{t('{n}장', { n: prioUse(x.id) })}</span>
                 <button type="button" className="btn sm" onClick={() => setDraft({ ...draft, priorities: draft.priorities.filter((_, j) => j !== i) })}>
                   {t('지우기@delete')}
                 </button>
-              </div>
+              </SortableRow>
             ))}
+            </SortableList>
           </div>
         )}
         <div className="acts">
@@ -438,6 +404,23 @@ export function RulesView() {
       </div>
     </div>
     </>
+  )
+}
+
+function StatusColor({ value, name, open, onToggle, onPick }: { value?: string; name: string; open: boolean; onToggle: () => void; onPick: (color: string | undefined) => void }) {
+  const label = name || t('이 상태')
+  return (
+    <div className="kd-pick st-pick">
+      <button type="button" className={`st-sw ${value ? '' : 'none'}`} style={value ? { background: value } : undefined} aria-label={t('{name}의 색 바꾸기', { name: label })} title={t('칸 색')} aria-expanded={open} onClick={onToggle} />
+      {open && (
+        <div className="palette pop st-pal" role="radiogroup" aria-label={t('{name}의 색', { name: label })}>
+          <button type="button" role="radio" className="none" aria-checked={!value} aria-label={t('색 없음')} title={t('색 없음')} onClick={() => onPick(undefined)} />
+          {PALETTE.map((p) => (
+            <button key={p.color} type="button" role="radio" aria-checked={value === p.color} aria-label={t(p.name)} title={t(p.name)} style={{ background: p.color }} onClick={() => onPick(p.color)} />
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 

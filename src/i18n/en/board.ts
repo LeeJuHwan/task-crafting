@@ -164,6 +164,22 @@ const en: Record<string, string> = {
   '사유 적기': 'Add reason',
   '홀딩을 지웠어요': 'Hold removed',
   '한도 넘김 기록을 지웠어요': 'Over-limit record removed',
+  '할 일 찾기': 'Find tasks',
+  '할 일 찾기 (/, ⌘K)': 'Find tasks (/, ⌘K)',
+  '제목이나 메모로 찾기': 'Search titles and memos',
+  '찾은 할 일': 'Matching tasks',
+  '제목 없음': 'Untitled',
+  '알 수 없는 상태': 'Unknown status',
+  '{date} 끝냄': 'Done {date}',
+  '{n}개 찾았어요': '{n} match|{n} matches',
+  '{n}개 중 앞의 {m}개만 보여요. 더 좁혀서 찾아 보세요.': 'Showing the first {m} of {n}. Narrow the search to see more.',
+  '‘{q}’에 맞는 할 일이 없어요': 'No tasks match ‘{q}’',
+  '끝낸 지 오래된 카드와 보관한 레인의 카드도 찾아요.': 'Also finds cards finished long ago and cards in archived lanes.',
+  '{name} 레인 순서 바꾸기': 'Reorder lane {name}',
+  '끌어서 레인 순서 바꾸기': 'Drag to reorder lanes',
+  '{name} 레인을 집었어요. 위아래 화살표로 옮겨요.': 'Picked up lane {name}. Use the up and down arrows to move it.',
+  '{name} 레인 자리로 옮기는 중이에요.': 'Moving to the place of lane {name}.',
+  '레인을 놓았어요.': 'Lane dropped.',
 }
 
 export default en

@@ -151,6 +151,14 @@ export default class FlowPlugin extends Plugin {
       },
     })
     this.addCommand({
+      id: 'search',
+      name: t('할 일 찾기'),
+      callback: async () => {
+        if (!this.app.workspace.getLeavesOfType(VIEW).length) await this.openBoard()
+        window.setTimeout(() => this.host.events.dispatchEvent(new Event('search')), 60)
+      },
+    })
+    this.addCommand({
       id: 'snapshot',
       name: t('화면 캡처'),
       callback: async () => {
