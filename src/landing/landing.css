@@ -100,14 +100,22 @@ html, body { margin: 0; background: #09090b; }
 .v-files span { padding-left: 16px; }
 .v-files .dir { padding-left: 0; color: var(--y); }
 
-.lp-steps { position: relative; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; padding-left: 8px; }
-.lp-beam { position: absolute; left: 25px; top: 18px; bottom: 18px; width: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
-.lp-beam i { position: absolute; inset: 0 0 auto; background: linear-gradient(180deg, var(--y), var(--p)); border-radius: 2px; }
-.lp-step { position: relative; display: flex; gap: 22px; align-items: flex-start; }
-.lp-step .n { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line2); font-weight: 800; }
-.lp-step h3 { font-size: 20px; letter-spacing: -0.02em; }
-.lp-step p { margin-top: 4px; color: var(--ink2); }
-.lp-step code { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 7px; background: #141417; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; color: var(--ink2); }
+.lp-guide { max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 28px; align-items: start; }
+.lp-gtabs { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 6px; }
+.lp-gtabs button { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 0; border-radius: 14px; background: none; color: var(--ink2); font: inherit; text-align: start; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+.lp-gtabs button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.03); }
+.lp-gtabs button[aria-selected='true'] { color: var(--ink); background: var(--card); box-shadow: inset 0 0 0 1px var(--line2); }
+.lp-gtabs .n { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line2); font-size: 13px; font-weight: 800; }
+.lp-gtabs button[aria-selected='true'] .n { background: var(--y); color: #141414; box-shadow: none; }
+.lp-gtabs b { display: block; font-size: 15px; }
+.lp-gtabs small { display: block; font-size: 12.5px; color: var(--ink3); }
+.lp-gsteps { margin: 0; padding: 0; list-style: none; counter-reset: g; display: flex; flex-direction: column; gap: 12px; }
+.lp-gsteps li { counter-increment: g; position: relative; padding: 20px 22px 20px 64px; border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.lp-gsteps li::before { content: counter(g); position: absolute; left: 22px; top: 20px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line2); font-size: 12px; font-weight: 800; color: var(--ink2); }
+.lp-gsteps h3 { font-size: 17px; letter-spacing: -0.02em; line-height: 1.6; }
+.lp-gsteps p { margin-top: 2px; color: var(--ink2); font-size: 15px; }
+.lp-gsteps .keys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.lp-gsteps kbd { padding: 3px 9px; border-radius: 7px; background: #141417; box-shadow: inset 0 0 0 1px var(--line2); font-family: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink2); }
 
 .lp-close { padding: 120px 24px 140px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
 .lp-pile { position: relative; width: 120px; height: 110px; margin-bottom: 18px; }
@@ -123,9 +131,14 @@ html, body { margin: 0; background: #09090b; }
   .lp-bento { grid-template-columns: 1fr; }
   .lp-cell.wide { grid-column: auto; }
   .lp-nav nav { display: none; }
+  .lp-nav .lp-btn { margin-inline-start: auto; }
   .lp-float { display: none; }
   .lp-ob-body { grid-template-columns: minmax(0, 1fr); }
   .lp-ob-side { display: none; }
+  .lp-guide { grid-template-columns: minmax(0, 1fr); }
+  .lp-gtabs { position: static; flex-direction: row; overflow-x: auto; }
+  .lp-gtabs button { flex: none; }
+  .lp-gtabs small { display: none; }
 }
 
 .v-groups { display: flex; flex-direction: column; gap: 12px; width: 78%; }

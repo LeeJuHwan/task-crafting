@@ -1,5 +1,5 @@
-import { motion, useScroll, useTransform, type MotionValue } from 'motion/react'
-import { useMemo, useRef, type ReactNode } from 'react'
+import { motion, useScroll, useTransform } from 'motion/react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import App from '../App'
 import { SAMPLE_CONFIG, sampleEvents } from '../domain/sample'
 import { memoryPrefs, type Host } from '../host'
@@ -16,7 +16,7 @@ export function Landing() {
       <Hero />
       <Showcase />
       <Features />
-      <Steps />
+      <Guide />
       <Closing />
       <footer className="lp-foot">
         <span className="lp-logo" aria-hidden="true" />
@@ -38,7 +38,7 @@ function Nav() {
       </a>
       <nav>
         <a href="#features">Features</a>
-        <a href="#how">How it works</a>
+        <a href="#guide">Guide</a>
         <a href={GITHUB}>GitHub</a>
       </nav>
       <a className="lp-btn sm" href={INSTALL}>
@@ -302,43 +302,87 @@ function Sticky({ c, children, spill }: { c: string; children: ReactNode; spill?
   )
 }
 
-const STEPS = [
-  { k: 'Install', t: 'Find TaskCrafting in Community plugins and enable it.', code: 'Settings → Community plugins → Browse' },
-  { k: 'Capture', t: 'Open the board and write one task per line. Each line becomes a sticky.', code: 'TaskCrafting: Add work' },
-  { k: 'Review', t: 'At the end of the week, check Retro and Metrics, then leave one change for next week.', code: 'reviews/2026-W48.md' },
+type GuideStep = { t: string; d: string; keys?: string[] }
+const GUIDE: { k: string; sub: string; steps: GuideStep[] }[] = [
+  {
+    k: 'Set up',
+    sub: 'The first ten minutes',
+    steps: [
+      { t: 'Open the board', d: 'Run the command from the palette, or click the sticky-note icon in the ribbon.', keys: ['TaskCrafting: Open board'] },
+      { t: 'Shape your columns', d: 'In My rules, keep To do, In progress, Waiting and Done, and say what each one counts as. Rename them to fit how you work.' },
+      { t: 'Add lanes and groups', d: 'A lane is one stream of work, like a project. Put lanes in groups such as Work and Learning, and give each group its own WIP limit. Start with 3 or 4.' },
+      { t: 'Pick colors and marks', d: 'Colors are kinds of work. Marks are what you want counted, like Unplanned or Blocked.' },
+      { t: 'Set your work hours', d: 'Work and waiting time only count inside them. Nights and weekends stay out.' },
+    ],
+  },
+  {
+    k: 'Every day',
+    sub: 'Write, pull, finish',
+    steps: [
+      { t: 'Write it down', d: 'One task per line becomes one sticky. Tab cycles the color.', keys: ['N', 'Tab', 'Enter', '⌘ Enter'] },
+      { t: 'Pull, don’t push', d: 'Start new work only when a slot frees up. Going over the limit asks you to send a card back or leave a reason.' },
+      { t: 'Read the time thieves', d: 'Too much WIP, unplanned work, dependencies, neglected work and conflicting priorities are counted at the top. Click one to light up its stickies.' },
+      { t: 'Open a sticky for details', d: 'Link a parent task, what to do first and who is waiting on you. Add a due date and a memo that links notes with [[ ]].' },
+    ],
+  },
+  {
+    k: 'When work stops',
+    sub: 'Make the waiting visible',
+    steps: [
+      { t: 'Move it to Waiting', d: 'Say what is holding it up. Each reason adds up to stopped time in your retro.' },
+      { t: 'Pulled away? Hold +1', d: 'The hold timer runs until you press Resume or move the card. Fix the reason and the time whenever you like.', keys: ['Hold +1', 'Resume'] },
+      { t: 'Get a nudge', d: 'Turn on notifications to hear about cards stuck too long, bundled into one message a day.' },
+    ],
+  },
+  {
+    k: 'Look back',
+    sub: 'Daily and weekly retros',
+    steps: [
+      { t: 'End of day', d: 'Open Retro, Daily. See work and waiting time per card, stopped time and holds, then leave one thing for tomorrow. A reminder comes near the end of your work hours.' },
+      { t: 'End of week', d: 'Switch to Weekly and Metrics. Leave one change for next week; it comes back pinned and is saved as a review note.', keys: ['reviews/2026-W48.md'] },
+      { t: 'Zoom in or share', d: 'Look at one group or one lane, and capture any view as a PNG in your vault and on the clipboard.' },
+    ],
+  },
 ]
 
-function Steps() {
-  const ref = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.8', 'end 0.6'] })
+function Guide() {
+  const [i, setI] = useState(0)
+  const g = GUIDE[i]
   return (
-    <section className="lp-sec" id="how">
+    <section className="lp-sec" id="guide">
       <div className="lp-head">
-        <h2>Three steps, every week</h2>
+        <h2>From first sticky to first retro</h2>
+        <p>Everything a new board needs, in the order you will need it.</p>
       </div>
-      <div className="lp-steps" ref={ref}>
-        <Beam progress={scrollYProgress} />
-        {STEPS.map((s, i) => (
-          <motion.div key={s.k} className="lp-step" initial={{ opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.5, delay: i * 0.08 }}>
-            <span className="n">{i + 1}</span>
-            <div>
-              <h3>{s.k}</h3>
-              <p>{s.t}</p>
-              <code>{s.code}</code>
-            </div>
-          </motion.div>
-        ))}
+      <div className="lp-guide">
+        <div className="lp-gtabs" role="tablist" aria-label="Guide">
+          {GUIDE.map((x, n) => (
+            <button key={x.k} type="button" role="tab" aria-selected={n === i} onClick={() => setI(n)}>
+              <span className="n">{n + 1}</span>
+              <span>
+                <b>{x.k}</b>
+                <small>{x.sub}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+        <motion.ol key={g.k} className="lp-gsteps" role="tabpanel" aria-label={g.k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}>
+          {g.steps.map((x) => (
+            <li key={x.t}>
+              <h3>{x.t}</h3>
+              <p>{x.d}</p>
+              {x.keys && (
+                <span className="keys">
+                  {x.keys.map((k) => (
+                    <kbd key={k}>{k}</kbd>
+                  ))}
+                </span>
+              )}
+            </li>
+          ))}
+        </motion.ol>
       </div>
     </section>
-  )
-}
-
-function Beam({ progress }: { progress: MotionValue<number> }) {
-  const h = useTransform(progress, [0, 1], ['0%', '100%'])
-  return (
-    <div className="lp-beam" aria-hidden="true">
-      <motion.i style={{ height: h }} />
-    </div>
   )
 }
 
