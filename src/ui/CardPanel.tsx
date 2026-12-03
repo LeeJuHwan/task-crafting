@@ -190,7 +190,7 @@ export function CardPanel({ id }: { id: string }) {
 
           <section className="pf">
             <h3 className="pf-t">{t('옮기기')}</h3>
-            <PillSelect className="st-pills" label={t('옮기기')} value={c.statusId} options={config.statuses.map((s) => ({ id: s.id, label: s.name, color: s.color }))} onChange={(sid) => { if (sid !== c.statusId) void move(id, sid) }} />
+            <PillSelect label={t('옮기기')} value={c.statusId} options={config.statuses.map((s) => ({ id: s.id, label: s.name }))} onChange={(sid) => { if (sid !== c.statusId) void move(id, sid) }} />
             {queueIdx >= 0 && (
               <div className="order">
                 <span>{meaning === 'active' ? <>{t('끝낼 순서 위에서')} <b>{t('{n}번째', { n: queueIdx + 1 })}</b></> : <>{t('시작 순서')} <b>{t('{n}번@order', { n: queueIdx + 1 })}</b></>}</span>
