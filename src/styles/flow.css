@@ -286,14 +286,17 @@
 .flow .st-top .parent { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
 .flow .st-top .ref { margin-inline-start: auto; flex: none; font-weight: 800; color: var(--s-ink); font-variant-numeric: tabular-nums; }
 .flow .st-title { font-size: 15px; font-weight: 800; line-height: 1.38; letter-spacing: -0.02em; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.flow .st-foot { margin-top: auto; display: flex; align-items: flex-end; gap: 6px; min-width: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--s-sub); }
+.flow .st-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 6px; min-width: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--s-sub); }
 .flow .st-foot > span:first-child { flex: none; white-space: nowrap; }
 .flow .st-foot .old { color: #8f0f0f; font-weight: 800; }
 .flow .st-dots { flex: none; display: inline-flex; align-items: center; gap: 3px; }
 .flow .st-dots b { font-size: 11px; font-weight: 800; color: #9c1f57; }
 .flow .st-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--f-hold); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.18); }
-.flow .st-foot .key { margin-inline-start: auto; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; text-align: end; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; color: var(--s-ink); }
-.flow .st-foot .key.warn { color: #8f0f0f; }
+/* 핵심 한 줄은 6em 아래로 줄지 않는다. 자리가 모자라면 아래 줄 안에서 다음 줄로 내려가 단어 단위로만 줄바꿈된다 */
+.flow .st-foot .key { flex: 1 1 6em; min-width: min(6em, 100%); max-width: max-content; margin-inline-start: auto; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; text-align: end; line-height: 1.3; word-break: keep-all; overflow-wrap: break-word; color: var(--s-ink); }
+/* 마감 지남은 아래 줄에서 빼서 바로 위에 한 줄로 온전히 보인다 */
+.flow .st-due { margin-top: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: end; font-size: var(--fs-xs); font-weight: 700; line-height: 1.3; color: #8f0f0f; }
+.flow .st-due + .st-foot { margin-top: -2px; }
 .flow .st-foot .key.dark { padding: 2px 7px; border-radius: 4px; background: var(--s-ink); color: #fff; }
 
 .flow .sticky.compact { aspect-ratio: auto; flex-direction: row; align-items: center; gap: var(--sp-2); padding: 9px 11px; rotate: 0deg; border-radius: 3px 3px 3px 8px / 3px 3px 3px 5px; }
