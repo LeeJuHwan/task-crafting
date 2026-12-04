@@ -119,6 +119,7 @@ export function StickyView(p: ViewProps) {
       )}
       <div className="st-title">{p.card.title}</div>
       <MarkTags marks={p.info.marks} />
+      {key && key.c === 'warn' && <div className="st-due">{key.t}</div>}
       <div className="st-foot">
         {p.meaning === 'done' && p.card.doneAt ? (
           <span className="done-at">
@@ -140,7 +141,7 @@ export function StickyView(p: ViewProps) {
           </span>
         )}
         {p.card.holdSince != null && <HoldClock since={p.card.holdSince} label={t('홀딩 중')} />}
-        {key && <span className={`key ${key.c}`}>{key.t}</span>}
+        {key && key.c !== 'warn' && <span className={`key ${key.c}`}>{key.t}</span>}
       </div>
       {details && <span className="sr">{details}</span>}
     </div>
