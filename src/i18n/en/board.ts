@@ -66,6 +66,7 @@ const en: Record<string, string> = {
   열기: 'Open',
   닫기: 'Close',
   '+{n}장 더 보기': '+{n} more',
+  '{n}장만 보기': 'Show only {n}',
   '{name}에 붙일 스티키': 'Sticky for {name}',
   '+ 붙이기': '+ Stick',
   '{name} {n}장, 펼치기': '{name}, {n} cards, expand',

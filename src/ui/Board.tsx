@@ -21,7 +21,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { expediteIds, meaningOf, parentIds, thieves, wipIds, type ThiefKey } from '../domain/metrics'
 import { ALL, groupOfLane, scoped, validScope } from '../domain/scope'
 import { daysSince, fmtDate, weekStart } from '../domain/time'
-import { PAPER, type Card, type Mark, type Status, type StickyColor } from '../domain/types'
+import { PAPER, type Card, type Mark, type Meaning, type Status, type StickyColor } from '../domain/types'
 import { childProgress, colorOf, dependents, overdue, pendingAfter } from '../domain/marks'
 import { useBoard } from '../store/boardStore'
 import { useActions } from './actions'
@@ -44,6 +44,14 @@ interface Draft {
 
 const WAIT_MINI_AFTER = 3
 const BACKLOG_SHOWN = 8
+/**
+ * How many stickies a board cell shows before the rest wait behind "+N more".
+ * The queue is ordered by priority, so only its tail (the least urgent) is held back; nothing is hidden by age.
+ * Mini stickies (waiting, done) are small, so those cells hold more. Backlog keeps its own list above.
+ */
+const CELL_SHOWN: Partial<Record<Meaning, number>> = { queue: 12, active: 8, waiting: 24, done: 24 }
+/** A cell folds only when at least this many more would be held back, so a cell just over the cap looks as before. */
+const CELL_SLACK = 4
 
 const THIEF_ICON: Record<ThiefKey, typeof IconStack2> = { wip: IconStack2, unplanned: IconBolt, waiting: IconLink, neglected: IconHourglass, priority: IconArrowsSort }
 
@@ -174,6 +182,20 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
     }
     return prefs.get('flow:done') === 'open' ? config.statuses.filter((s) => s.meaning === 'done').map((s) => s.id) : []
   })
+  const [openCells, setOpenCells] = useState<string[]>(() => {
+    try {
+      const v: unknown = JSON.parse(prefs.get('flow:cells-open') ?? '[]')
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+    } catch {
+      return []
+    }
+  })
+  const toggleCell = (key: string) =>
+    setOpenCells((v) => {
+      const next = v.includes(key) ? v.filter((x) => x !== key) : [...v, key]
+      prefs.set('flow:cells-open', JSON.stringify(next))
+      return next
+    })
   const isFolded = (st: Status) => st.meaning === 'done' && !openDone.includes(st.id)
   const toggleDone = (id: string) =>
     setOpenDone((v) => {
@@ -325,6 +347,8 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
     },
     onColor: (id: string, colorId: string | null) => store.dispatch({ type: 'edited', id, patch: { colorId } }),
     onShowBacklog: () => setBacklogList(true),
+    openCells,
+    onToggleCell: toggleCell,
     onInterrupt: (id: string) => void hold(id),
     onToggleMark: (id: string, markId: string) => {
       const c = state.cards[id]
@@ -720,13 +744,31 @@ function Cell(props: {
   onEdit: (id: string) => void
   onEditDone: (id: string, title: string | null) => void
   onShowBacklog: () => void
+  openCells: string[]
+  onToggleCell: (key: string) => void
 }) {
   const { store } = useApp()
   const { state } = useBoard(store)
   const { status: s, ids } = props
   const { setNodeRef, isOver } = useDroppable({ id: `cell:${s.id}:${props.laneId ?? ''}` })
   const canWrite = s.meaning !== 'done'
-  const shown = s.meaning === 'parked' ? ids.slice(0, BACKLOG_SHOWN) : ids
+  const cellKey = `${s.id}:${props.laneId ?? ''}`
+  // Cards that arrive while the cell is on screen (dropped in, written, moved from the panel) stay in view even past the cap.
+  const sig = ids.join(' ')
+  const [seen, setSeen] = useState({ sig, ids })
+  const [fresh, setFresh] = useState<string[]>([])
+  if (seen.sig !== sig) {
+    const before = new Set(seen.ids)
+    const arrived = ids.filter((id) => !before.has(id))
+    setSeen({ sig, ids })
+    if (arrived.length) setFresh((f) => [...f.filter((id) => ids.includes(id)), ...arrived])
+  }
+  const cap = CELL_SHOWN[s.meaning]
+  const foldable = cap != null && ids.length > cap + CELL_SLACK
+  const folded = foldable && !props.openCells.includes(cellKey)
+  const keep = new Set([props.selected, props.picked, props.editing, ...fresh])
+  const shown = s.meaning === 'parked' ? ids.slice(0, BACKLOG_SHOWN) : folded ? ids.filter((id, i) => i < cap || keep.has(id)) : ids
+  const held = ids.length - shown.length
   const writingHere = props.draft?.statusId === s.id && props.draft.laneId === props.laneId
   const mini = s.meaning === 'done' || (s.meaning === 'waiting' && ids.length > WAIT_MINI_AFTER)
   return (
@@ -740,7 +782,7 @@ function Cell(props: {
         props.onStartDraft(s.id, props.laneId)
       }}
     >
-      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+      <SortableContext items={shown} strategy={verticalListSortingStrategy}>
         <div className="grid">
           {shown.map((id) => {
             const c = state.cards[id]
@@ -796,6 +838,11 @@ function Cell(props: {
             ))}
         </div>
       </SortableContext>
+      {foldable && (
+        <button type="button" className="more cell-more" aria-expanded={!folded} onClick={() => props.onToggleCell(cellKey)}>
+          {folded ? t('+{n}장 더 보기', { n: held }) : t('{n}장만 보기', { n: cap })}
+        </button>
+      )}
       {canWrite && !writingHere && (
         <button type="button" className="add" onClick={() => props.onStartDraft(s.id, props.laneId)}>
           {t('+ 붙이기')}
