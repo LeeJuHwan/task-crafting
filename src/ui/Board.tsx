@@ -902,14 +902,19 @@ function RelationLines({ card }: { card: Card }) {
     let raf = 0
     const draw = () => {
       const out: { d: string; kind: Link['kind']; key: string }[] = []
-      const box = svgRef.current?.parentElement?.getBoundingClientRect()
-      if (!box) return
+      const host = svgRef.current?.parentElement
+      if (!host) return
+      // The svg sits inside the scrolling surface, so it scrolls with the cards: measure from the
+      // surface's scroll origin, not its visible box, or the lines slide off by scrollLeft/scrollTop.
+      const box = host.getBoundingClientRect()
+      const ox = box.left + host.clientLeft - host.scrollLeft
+      const oy = box.top + host.clientTop - host.scrollTop
       for (const l of linksRef.current) {
         const ra = document.querySelector(l.from)?.getBoundingClientRect()
         const rb = document.querySelector(l.to)?.getBoundingClientRect()
         if (!ra || !rb || !ra.width || !rb.width) continue
-        const a = { l: ra.left - box.left, r: ra.right - box.left, t: ra.top - box.top, b: ra.bottom - box.top }
-        const b = { l: rb.left - box.left, r: rb.right - box.left, t: rb.top - box.top, b: rb.bottom - box.top }
+        const a = { l: ra.left - ox, r: ra.right - ox, t: ra.top - oy, b: ra.bottom - oy }
+        const b = { l: rb.left - ox, r: rb.right - ox, t: rb.top - oy, b: rb.bottom - oy }
         let d: string
         if (b.t >= a.b - 4 || a.t >= b.b - 4) {
           const [p, q] = b.t >= a.b - 4 ? [a, b] : [b, a]
@@ -948,6 +953,9 @@ function RelationLines({ card }: { card: Card }) {
       ro.observe(box)
       box.querySelectorAll('.cell').forEach((c) => ro.observe(c))
     }
+    // Folding a column only rewrites the surface's grid tracks: cards move without a resize or scroll.
+    const mo = new MutationObserver(schedule)
+    if (box) mo.observe(box, { attributes: true, attributeFilter: ['style'], childList: true })
     window.addEventListener('resize', schedule)
     window.addEventListener('scroll', schedule, true)
     window.addEventListener('transitionend', schedule, true)
@@ -955,6 +963,7 @@ function RelationLines({ card }: { card: Card }) {
       window.cancelAnimationFrame(raf)
       raf = 0
       ro?.disconnect()
+      mo.disconnect()
       window.removeEventListener('transitionend', schedule, true)
       window.removeEventListener('resize', schedule)
       window.removeEventListener('scroll', schedule, true)
