@@ -245,7 +245,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
       marks: config.marks.filter((m) => c.marks.includes(m.id)),
       pending: pendingAfter(c, state, config).map((x) => x.title),
       dependents: dependents(c, state).length,
-      parentTitle: c.parentId ? state.cards[c.parentId]?.title : undefined,
+      parentTitle: c.parentId ? full.state.cards[c.parentId]?.title : undefined,
       priority: (() => {
         const i = config.priorities.findIndex((x) => x.id === c.priorityId)
         return i < 0 ? undefined : { name: config.priorities[i].name, level: i }
@@ -262,7 +262,7 @@ export function Board({ selected, shaking }: { selected: string | null; shaking:
         ...dependents(pickedCard, state).map((c) => c.id),
         ...(pickedCard.parentId ? [pickedCard.parentId] : []),
         ...Object.values(state.cards).filter((c) => c.parentId === pickedCard.id).map((c) => c.id),
-      ])
+      ].filter((id) => state.cards[id]))
     : null
   const showRelated = !!related && related.size > 1
 

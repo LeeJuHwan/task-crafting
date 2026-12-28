@@ -3,6 +3,7 @@ import { canCount, colorOf } from '../domain/marks'
 import { DAY, dayStart, daysSince, fmtDate, weekStart } from '../domain/time'
 import { KEPT_LABEL, PAPER, type Card, type Config, type WorkEvent } from '../domain/types'
 import type { BoardState } from '../domain/reduce'
+import { parentIds } from '../domain/metrics'
 import { weekReport, type WeekReport } from '../domain/weekly'
 import { effOf, fmtHours, timeReport, type TimeReport } from '../domain/tracking'
 import { useBoard } from '../store/boardStore'
@@ -858,7 +859,7 @@ function DayMetrics({ day, now, src }: { day: number; now: number; src: Src }) {
   const arrived = (start: number) => src.events.filter((e) => e.type === 'created' && e.at >= start && e.at < start + DAY && src.state.cards[e.id]).length
   const eff = effOf(r)
   const flow = (x: WeekReport) => (x.flowTimeMedian == null ? null : Math.round(x.flowTimeMedian * 24 * 10) / 10)
-  const parents = new Set(Object.values(src.state.cards).flatMap((c) => (c.parentId ? [c.parentId] : [])))
+  const parents = parentIds(src.state)
   const touched = r.cards.map((c) => src.state.cards[c.id]).filter(Boolean)
   const kinds = new Map<string, { name: string; color: string; n: number }>()
   touched.forEach((c) => {

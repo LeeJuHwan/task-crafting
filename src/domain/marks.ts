@@ -1,4 +1,4 @@
-import type { BoardState } from './reduce'
+import { relatable, type BoardState } from './reduce'
 import { PAPER, type Card, type Config, type MarkMeaning } from './types'
 
 export function hasMeaning(card: Card, config: Config, meaning: MarkMeaning): boolean {
@@ -14,16 +14,16 @@ export function colorOf(card: Card, config: Config): string {
 
 export function pendingAfter(card: Card, state: BoardState, config: Config): Card[] {
   return card.after
-    .map((id) => state.cards[id])
+    .map((id) => relatable(state)[id])
     .filter((c): c is Card => !!c && config.statuses.find((s) => s.id === c.statusId)?.meaning !== 'done')
 }
 
 export function dependents(card: Card, state: BoardState): Card[] {
-  return Object.values(state.cards).filter((c) => c.after.includes(card.id))
+  return Object.values(relatable(state)).filter((c) => c.after.includes(card.id))
 }
 
 export function childProgress(card: Card, state: BoardState, config: Config): { done: number; total: number } | null {
-  const kids = Object.values(state.cards).filter((c) => c.parentId === card.id)
+  const kids = Object.values(relatable(state)).filter((c) => c.parentId === card.id)
   if (!kids.length) return null
   return { done: kids.filter((k) => config.statuses.find((s) => s.id === k.statusId)?.meaning === 'done').length, total: kids.length }
 }

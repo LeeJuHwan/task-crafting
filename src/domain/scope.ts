@@ -1,4 +1,4 @@
-import type { BoardState } from './reduce'
+import { relatable, type BoardState } from './reduce'
 import type { Card, Config, WorkEvent } from './types'
 import { t } from '../i18n'
 
@@ -63,7 +63,7 @@ export function scoped<T extends Snapshot>(snap: T, scope: Scope): T {
   return {
     ...snap,
     events: events.filter((e) => !('id' in e) || keep.has(e.id)),
-    state: { cards, columns },
+    state: { cards, columns, all: relatable(state) },
     config: { ...config, lanes, rules: { ...config.rules, wipLimit: limit } },
   }
 }

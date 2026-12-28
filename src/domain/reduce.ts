@@ -3,7 +3,12 @@ import { LEGACY_UNPLANNED, type Card, type Config, type WorkEvent } from './type
 export interface BoardState {
   cards: Record<string, Card>
   columns: Record<string, string[]>
+  /** Set on a scoped state: every card on the board, so relations still resolve across lanes. */
+  all?: Record<string, Card>
 }
+
+/** Cards to look relations (parent, children, prerequisites) up in, whatever the scope hides. */
+export const relatable = (state: BoardState): Record<string, Card> => state.all ?? state.cards
 
 export function emptyState(config: Config): BoardState {
   const columns: Record<string, string[]> = {}

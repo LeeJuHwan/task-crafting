@@ -1,6 +1,7 @@
 import type { BoardState } from './reduce'
 import type { Card, Config, WorkEvent } from './types'
 import { isUnplanned } from './marks'
+import { parentIds } from './metrics'
 import { DAY } from './time'
 
 export interface WaitSpan {
@@ -84,7 +85,7 @@ export function weekReport(events: WorkEvent[], state: BoardState, config: Confi
   if (until > start) Object.entries(openWait).forEach(([id, o]) => waits.push({ id, who: o.who, days: (until - o.at) / DAY, open: true }))
   waits.sort((a, b) => b.days - a.days)
 
-  const parents = new Set(Object.values(state.cards).flatMap((c) => (c.parentId ? [c.parentId] : [])))
+  const parents = parentIds(state)
   const done = [...doneIds].map((id) => state.cards[id]).filter((c): c is Card => !!c && !parents.has(c.id) && c.doneAt != null && c.doneAt >= start && c.doneAt < end)
   done.sort((a, b) => (a.doneAt ?? 0) - (b.doneAt ?? 0))
   const leads = done.map((c) => ((c.doneAt ?? 0) - c.createdAt) / DAY).sort((a, b) => a - b)

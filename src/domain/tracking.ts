@@ -1,3 +1,4 @@
+import { parentIds } from './metrics'
 import type { BoardState } from './reduce'
 import { DAY, dayStart } from './time'
 import { DEFAULT_WORK_HOURS, type Config, type Meaning, type WorkEvent, type WorkHours } from './types'
@@ -162,7 +163,7 @@ export function timeReport(events: WorkEvent[], state: BoardState, config: Confi
     reasonMap.set(h.reason, g)
   }
 
-  const parents = new Set(Object.values(state.cards).flatMap((c) => (c.parentId ? [c.parentId] : [])))
+  const parents = parentIds(state)
   const cards = Object.values(out)
     .filter((c) => state.cards[c.id] && !parents.has(c.id) && (c.active || c.wait || c.holds || c.done))
     .map((c) => ({ ...c, done: c.done && config.statuses.find((s) => s.id === state.cards[c.id].statusId)?.meaning === 'done' }))

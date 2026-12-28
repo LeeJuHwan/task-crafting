@@ -1,4 +1,4 @@
-import type { BoardState } from './reduce'
+import { relatable, type BoardState } from './reduce'
 import type { Config, Meaning, WorkEvent } from './types'
 import { daysSince, weekStart } from './time'
 import { canCount, isBlocked, isUnplanned, pendingAfter } from './marks'
@@ -18,7 +18,8 @@ export function isExpedite(card: { priorityId: string | null }, config: Config):
 }
 
 export function parentIds(state: BoardState): Set<string> {
-  return new Set(Object.values(state.cards).flatMap((c) => (c.parentId && state.cards[c.parentId] ? [c.parentId] : [])))
+  const cards = relatable(state)
+  return new Set(Object.values(cards).flatMap((c) => (c.parentId && cards[c.parentId] ? [c.parentId] : [])))
 }
 
 export function wipIds(state: BoardState, config: Config): string[] {
